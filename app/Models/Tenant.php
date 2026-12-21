@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['name'])]
 class Tenant extends Model
@@ -22,5 +23,29 @@ class Tenant extends Model
         return $this->belongsToMany(User::class, 'tenant_users')
             ->using(TenantUser::class)
             ->withTimestamps();
+    }
+
+    /**
+     * @return HasMany<Subject, $this>
+     */
+    public function subjects(): HasMany
+    {
+        return $this->hasMany(Subject::class);
+    }
+
+    /**
+     * @return HasMany<AcademicLevel, $this>
+     */
+    public function academicLevels(): HasMany
+    {
+        return $this->hasMany(AcademicLevel::class);
+    }
+
+    /**
+     * @return HasMany<Grade, $this>
+     */
+    public function grades(): HasMany
+    {
+        return $this->hasMany(Grade::class);
     }
 }

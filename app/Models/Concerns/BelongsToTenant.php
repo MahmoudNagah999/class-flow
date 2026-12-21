@@ -52,9 +52,17 @@ trait BelongsToTenant
     {
         $tenant = app(TenantContext::class)->current();
 
+        if (! $model->exists) {
+            if ($tenant === null) {
+                throw new AuthorizationException('A current tenant is required to save this record.');
+            }
+
+            return;
+        }
+
         $tenantId = $tenant?->getKey();
         $recordTenantId = $model->getAttribute('tenant_id');
-        $originalTenantId = $model->exists ? $model->getRawOriginal('tenant_id') : $recordTenantId;
+        $originalTenantId = $model->getRawOriginal('tenant_id');
 
         if (
             $tenantId === null
