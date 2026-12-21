@@ -71,7 +71,8 @@ the Filament admin panel shell, and the testing / static analysis / code style t
    ```
 
    The command asks for a name, a unique e-mail address, and a password of at least
-   8 characters. Use that account to sign in at `/admin`.
+   8 characters. A workspace is created automatically for the account. Use it to sign in
+   at `/admin`.
 
    A local-only account (`admin@classflow.test`) was used to verify the panel during setup.
    Do not rely on it outside your machine; create a dedicated account with
@@ -142,6 +143,8 @@ PHP 8.4 and a MySQL 8 service container. The service exposes `class_flow_test` w
 
 - `.env` is ignored by Git and must never be committed. Share configuration changes through
   `.env.example` only.
-- The Filament panel is protected by authentication. `App\Models\User` currently grants panel
-  access to every authenticated user; this will be restricted when roles and tenants are
-  introduced.
+- The Filament panel provides login, registration, logout, and password reset. Panel access
+  requires an authenticated user with a workspace membership.
+- Each user can belong to only one workspace. Tenant context is resolved for authenticated
+  panel requests; tenant-owned models must use `App\Models\Concerns\BelongsToTenant` to scope
+  reads and assign ownership on creation.

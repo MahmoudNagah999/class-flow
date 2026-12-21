@@ -1,22 +1,33 @@
 # Database ERD
 
-The entity relationship diagram for ClassFlow will be documented here.
-
-> **Placeholder:** the ERD content is provided separately and will be added to this file.
-
-When the diagram is available, include it as a Mermaid `erDiagram` block so it renders on
-GitHub, for example:
-
-````markdown
 ```mermaid
 erDiagram
-    USERS ||--o{ STUDENTS : manages
+    USERS ||--|| TENANT_USERS : belongs_to
+    TENANTS ||--o{ TENANT_USERS : contains
+
+    USERS {
+        bigint id PK
+        string name
+        string email UK
+    }
+
+    TENANTS {
+        bigint id PK
+        string name
+    }
+
+    TENANT_USERS {
+        bigint id PK
+        bigint tenant_id FK
+        bigint user_id FK
+        timestamp created_at
+        timestamp updated_at
+    }
 ```
-````
 
-Alongside the diagram, document:
+`tenant_users.user_id` is unique, so an account can belong to only one workspace.
+The composite (`tenant_id`, `user_id`) is also unique, and both foreign keys cascade on
+delete. Existing users receive a workspace when the tenancy migration runs.
 
-- the tenant model and which tables are tenant-scoped;
-- primary keys, foreign keys, and unique constraints;
-- enums and status columns and where they are defined in `app/Enums`;
-- soft deletes and audit columns.
+Future tenant-owned models should use `App\Models\Concerns\BelongsToTenant`. No
+domain-specific tenant-owned tables exist yet.
