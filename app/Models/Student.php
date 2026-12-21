@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\ChargeStatus;
+use App\Enums\PaymentStatus;
 use App\Models\Concerns\BelongsToTenant;
 use Database\Factories\StudentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -44,5 +46,73 @@ class Student extends Model
     public function enrollments(): HasMany
     {
         return $this->hasMany(Enrollment::class);
+    }
+
+    public function charges(): HasMany
+    {
+        return $this->hasMany(Charge::class);
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
+
+    public function totalValidCharges(): string
+    {
+        $total = $this->charges()
+            ->where('status', ChargeStatus::Valid->value)
+            ->sum('amount');
+
+        return number_format((float) $total, 2, '.', '');
+    }
+
+    public function totalValidPayments(): string
+    {
+        $total = $this->payments()
+            ->where('status', PaymentStatus::Valid->value)
+            ->sum('amount');
+
+        return number_format((float) $total, 2, '.', '');
+    }
+
+    public function outstandingBalance(): string
+    {
+        $charges = (float) $this->totalValidCharges();
+        $payments = (float) $this->totalValidPayments();
+
+        return number_format($charges - $payments, 2, '.', '');
+    }
+
+    public function balance(): string
+    {
+        return $this->outstandingBalance();
+    }
+
+    public function financialSummary(): array
+    {
+        $totalCharges = $this->totalValidCharges();
+        $totalPayments = $this->totalValidPayments();
+
+        return [
+            'total_charges' => $totalCharges,
+            'total_payments' => $totalPayments,
+            'outstanding_balance' => $this->outstandingBalance(),
+        ];
+    }
+
+    public function getTotalChargesAttribute(): string
+    {
+        return $this->totalValidCharges();
+    }
+
+    public function getTotalPaymentsAttribute(): string
+    {
+        return $this->totalValidPayments();
+    }
+
+    public function getOutstandingBalanceAttribute(): string
+    {
+        return $this->outstandingBalance();
     }
 }
