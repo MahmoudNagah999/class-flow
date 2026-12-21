@@ -14,6 +14,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property BillingType $default_billing_type
+ * @property GroupType $group_type
+ */
 #[Fillable([
     'name',
     'subject_id',

@@ -13,6 +13,10 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property BillingType $billing_type
+ * @property EnrollmentStatus $status
+ */
 #[Fillable([
     'student_id',
     'teaching_group_id',
