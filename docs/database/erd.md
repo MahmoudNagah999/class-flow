@@ -4,6 +4,12 @@
 erDiagram
     USERS ||--|| TENANT_USERS : belongs_to
     TENANTS ||--o{ TENANT_USERS : contains
+    TENANTS ||--o{ TEACHING_GROUPS : owns
+    TEACHING_GROUPS ||--o{ SCHEDULES : has
+    TEACHING_GROUPS ||--o{ CLASS_SESSIONS : has
+    SCHEDULES ||--o{ CLASS_SESSIONS : generates
+    CLASS_SESSIONS ||--o{ ATTENDANCES : records
+    ENROLLMENTS ||--o{ ATTENDANCES : participates
 
     USERS {
         bigint id PK
@@ -22,6 +28,39 @@ erDiagram
         bigint user_id FK
         timestamp created_at
         timestamp updated_at
+    }
+
+    SCHEDULES {
+        bigint id PK
+        bigint tenant_id FK
+        bigint teaching_group_id FK
+        string recurrence
+        integer interval
+        json weekdays
+        date starts_on
+        date ends_on
+        time start_time
+        time end_time
+    }
+
+    CLASS_SESSIONS {
+        bigint id PK
+        bigint tenant_id FK
+        bigint teaching_group_id FK
+        bigint schedule_id FK
+        timestamp starts_at
+        timestamp ends_at
+        string status
+    }
+
+    ATTENDANCES {
+        bigint id PK
+        bigint tenant_id FK
+        bigint session_id FK
+        bigint enrollment_id FK
+        string status
+        boolean chargeable
+        timestamp recorded_at
     }
 ```
 
