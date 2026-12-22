@@ -3,6 +3,7 @@
 use App\Actions\CancelEnrollment;
 use App\Actions\EnrollStudent;
 use App\Enums\EnrollmentStatus;
+use App\Enums\StudentStatus;
 use App\Models\Enrollment;
 use App\Models\Student;
 use App\Models\TeachingGroup;
@@ -45,9 +46,8 @@ it('allows a student to enroll in multiple groups with own agreed terms', functi
     app(TenantContext::class)->setCurrent($user->tenant);
 
     $student = Student::query()->create([
-        'first_name' => 'Laila',
-        'last_name' => 'Hassan',
-        'status' => 'active',
+        'name' => 'Laila Hassan',
+        'status' => StudentStatus::Active,
     ]);
     $groupOne = TeachingGroup::query()->create([
         'name' => 'Science A',
@@ -87,9 +87,8 @@ it('prevents duplicate active enrollment and preserves cancellation history', fu
     app(TenantContext::class)->setCurrent($user->tenant);
 
     $student = Student::query()->create([
-        'first_name' => 'Nour',
-        'last_name' => 'Samir',
-        'status' => 'active',
+        'name' => 'Nour Samir',
+        'status' => StudentStatus::Active,
     ]);
     $group = TeachingGroup::query()->create([
         'name' => 'English A',
@@ -116,9 +115,8 @@ it('rejects cross tenant teaching group and enrollment relationships', function 
     $context->setCurrent($user->tenant);
 
     $student = Student::query()->create([
-        'first_name' => 'Omar',
-        'last_name' => 'Adel',
-        'status' => 'active',
+        'name' => 'Omar Adel',
+        'status' => StudentStatus::Active,
     ]);
 
     $context->setCurrent($otherUser->tenant);

@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\StudentStatus;
 use App\Models\Student;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -17,20 +18,15 @@ class StudentFactory extends Factory
      */
     public function definition(): array
     {
-        $firstName = fake()->firstName();
-        $lastName = fake()->lastName();
-
         return [
             'student_code' => fake()->unique()->bothify('STU-####'),
-            'name' => trim($firstName.' '.$lastName),
-            'first_name' => $firstName,
-            'last_name' => $lastName,
+            'name' => fake()->name(),
             'email' => fake()->optional()->safeEmail(),
             'phone' => fake()->optional()->phoneNumber(),
             'date_of_birth' => fake()->optional()->date(),
             'gender' => fake()->optional()->randomElement(['male', 'female']),
             'address' => fake()->optional()->address(),
-            'status' => 'active',
+            'status' => StudentStatus::Active,
             'parent_name' => fake()->optional()->name(),
             'parent_phone' => fake()->optional()->phoneNumber(),
             'parent_email' => fake()->optional()->safeEmail(),

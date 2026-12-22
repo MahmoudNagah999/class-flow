@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use App\Enums\StudentStatus;
 use App\Models\Charge;
 use App\Models\Enrollment;
 use App\Models\Payment;
@@ -21,7 +22,7 @@ class DashboardStats extends StatsOverviewWidget
     protected function getStats(): array
     {
         $activeStudents = Student::query()
-            ->where('status', 'active')
+            ->where('status', StudentStatus::Active->value)
             ->count();
 
         $activeEnrollments = Enrollment::query()

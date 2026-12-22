@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Students\Schemas;
 
+use App\Enums\StudentStatus;
 use App\Models\Student;
 use App\Tenancy\TenantContext;
 use Filament\Forms\Components\DatePicker;
@@ -33,10 +34,8 @@ class StudentForm
                                         : $query->where('tenant_id', $tenant->getKey());
                                 },
                             ),
-                        TextInput::make('first_name')
-                            ->required()
-                            ->maxLength(255),
-                        TextInput::make('last_name')
+                        TextInput::make('name')
+                            ->label('Name')
                             ->required()
                             ->maxLength(255),
                         DatePicker::make('date_of_birth')
@@ -49,13 +48,13 @@ class StudentForm
                             ]),
                         Select::make('status')
                             ->required()
-                            ->default('active')
+                            ->default(StudentStatus::Active->value)
                             ->options([
-                                'active' => 'Active',
-                                'inactive' => 'Inactive',
-                                'left' => 'Left',
-                                'transferred' => 'Transferred',
-                                'graduated' => 'Graduated',
+                                StudentStatus::Active->value => StudentStatus::Active->label(),
+                                StudentStatus::Inactive->value => StudentStatus::Inactive->label(),
+                                StudentStatus::Left->value => StudentStatus::Left->label(),
+                                StudentStatus::Transferred->value => StudentStatus::Transferred->label(),
+                                StudentStatus::Graduated->value => StudentStatus::Graduated->label(),
                             ]),
                     ])
                     ->columns(2),

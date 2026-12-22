@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ChargeStatus;
 use App\Enums\PaymentStatus;
+use App\Enums\StudentStatus;
 use App\Models\Concerns\BelongsToTenant;
 use Database\Factories\StudentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -11,12 +12,16 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 
+/**
+ * @property StudentStatus $status
+ * @property Carbon|null $date_of_birth
+ * @property Carbon|null $left_at
+ */
 #[Fillable([
     'student_code',
     'name',
-    'first_name',
-    'last_name',
     'email',
     'phone',
     'date_of_birth',
@@ -38,6 +43,7 @@ class Student extends Model
     protected function casts(): array
     {
         return [
+            'status' => StudentStatus::class,
             'date_of_birth' => 'date',
             'left_at' => 'datetime',
         ];

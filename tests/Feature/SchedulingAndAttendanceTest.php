@@ -4,6 +4,7 @@ use App\Actions\CancelSession;
 use App\Actions\GenerateSessions;
 use App\Actions\RecordAttendance;
 use App\Enums\AttendanceStatus;
+use App\Enums\StudentStatus;
 use App\Models\Enrollment;
 use App\Models\Schedule;
 use App\Models\Session;
@@ -56,9 +57,8 @@ it('records attendance per enrollment and session with status chargeability', fu
         'default_price' => 150,
     ]);
     $student = Student::query()->create([
-        'first_name' => 'Sara',
-        'last_name' => 'Ali',
-        'status' => 'active',
+        'name' => 'Sara Ali',
+        'status' => StudentStatus::Active,
     ]);
     $enrollment = Enrollment::query()->create([
         'student_id' => $student->getKey(),

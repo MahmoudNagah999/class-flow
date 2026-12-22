@@ -4,7 +4,6 @@ namespace App\Filament\Resources\TeachingGroups\RelationManagers;
 
 use App\Enums\BillingType;
 use App\Enums\EnrollmentStatus;
-use App\Models\Student;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteBulkAction;
@@ -27,8 +26,7 @@ class EnrollmentsRelationManager extends RelationManager
             ->components([
                 Select::make('student_id')
                     ->label('Student')
-                    ->relationship('student', 'first_name')
-                    ->getOptionLabelFromRecordUsing(fn (Student $record): string => trim("{$record->first_name} {$record->last_name}"))
+                    ->relationship('student', 'name')
                     ->searchable()
                     ->required(),
                 Select::make('billing_type')
@@ -56,9 +54,8 @@ class EnrollmentsRelationManager extends RelationManager
         return $table
             ->recordTitleAttribute('agreed_price')
             ->columns([
-                TextColumn::make('student.first_name')
+                TextColumn::make('student.name')
                     ->label('Student')
-                    ->formatStateUsing(fn ($record): string => trim("{$record->student?->first_name} {$record->student?->last_name}"))
                     ->searchable(),
                 TextColumn::make('billing_type')
                     ->badge(),

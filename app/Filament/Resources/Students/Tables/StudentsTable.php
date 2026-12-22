@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Students\Tables;
 
+use App\Enums\StudentStatus;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -23,16 +24,14 @@ class StudentsTable
                     ->label('Student ID')
                     ->searchable()
                     ->sortable(),
-                TextColumn::make('first_name')
-                    ->searchable()
-                    ->sortable(),
-                TextColumn::make('last_name')
+                TextColumn::make('name')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('phone')
                     ->searchable(),
                 TextColumn::make('status')
                     ->badge()
+                    ->formatStateUsing(fn (StudentStatus $state): string => $state->label())
                     ->sortable(),
                 TextColumn::make('created_at')
                     ->dateTime()
@@ -42,11 +41,11 @@ class StudentsTable
             ->filters([
                 SelectFilter::make('status')
                     ->options([
-                        'active' => 'Active',
-                        'inactive' => 'Inactive',
-                        'left' => 'Left',
-                        'transferred' => 'Transferred',
-                        'graduated' => 'Graduated',
+                        StudentStatus::Active->value => StudentStatus::Active->label(),
+                        StudentStatus::Inactive->value => StudentStatus::Inactive->label(),
+                        StudentStatus::Left->value => StudentStatus::Left->label(),
+                        StudentStatus::Transferred->value => StudentStatus::Transferred->label(),
+                        StudentStatus::Graduated->value => StudentStatus::Graduated->label(),
                     ]),
                 TrashedFilter::make(),
             ])

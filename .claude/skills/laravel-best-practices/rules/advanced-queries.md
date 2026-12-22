@@ -84,10 +84,10 @@ For common multi-column sorts, consider a composite index whose column order sup
 
 ```php
 // Migration
-$table->index(['last_name', 'first_name']);
+$table->index(['family_name', 'given_name']);
 
 // Query that this index may support
-User::query()->orderBy('last_name')->orderBy('first_name')->paginate();
+User::query()->orderBy('family_name')->orderBy('given_name')->paginate();
 ```
 
 ## Consider a correlated subquery for has-many ordering

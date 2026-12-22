@@ -5,6 +5,7 @@ use App\Actions\CreatePerSessionCharge;
 use App\Actions\RecordPayment;
 use App\Enums\ChargeStatus;
 use App\Enums\PaymentStatus;
+use App\Enums\StudentStatus;
 use App\Models\Attendance;
 use App\Models\Charge;
 use App\Models\Enrollment;
@@ -23,9 +24,8 @@ it('creates monthly charges and records payments against a student', function ()
     app(TenantContext::class)->setCurrent($user->tenant);
 
     $student = Student::query()->create([
-        'first_name' => 'Mona',
-        'last_name' => 'Samir',
-        'status' => 'active',
+        'name' => 'Mona Samir',
+        'status' => StudentStatus::Active,
     ]);
 
     $charge = app(CreateMonthlyCharge::class)->handle(
@@ -56,9 +56,8 @@ it('creates one per-session charge for chargeable attendance', function (): void
         'default_price' => 175,
     ]);
     $student = Student::query()->create([
-        'first_name' => 'Omar',
-        'last_name' => 'Hassan',
-        'status' => 'active',
+        'name' => 'Omar Hassan',
+        'status' => StudentStatus::Active,
     ]);
     $enrollment = Enrollment::query()->create([
         'student_id' => $student->getKey(),
@@ -93,9 +92,8 @@ it('excludes cancelled and void charges and payments from balances', function ()
     app(TenantContext::class)->setCurrent($user->tenant);
 
     $student = Student::query()->create([
-        'first_name' => 'Laila',
-        'last_name' => 'Fathy',
-        'status' => 'active',
+        'name' => 'Laila Fathy',
+        'status' => StudentStatus::Active,
     ]);
 
     Charge::query()->create([
@@ -142,9 +140,8 @@ it('does not create a per-session charge for non-chargeable attendance', functio
         'default_price' => 120,
     ]);
     $student = Student::query()->create([
-        'first_name' => 'Nadia',
-        'last_name' => 'Saeed',
-        'status' => 'active',
+        'name' => 'Nadia Saeed',
+        'status' => StudentStatus::Active,
     ]);
     $enrollment = Enrollment::query()->create([
         'student_id' => $student->getKey(),

@@ -18,7 +18,7 @@ class AttendancesTable
                 TextColumn::make('session.starts_at')
                     ->dateTime()
                     ->sortable(),
-                TextColumn::make('enrollment.student.first_name')
+                TextColumn::make('enrollment.student.name')
                     ->label('Student')
                     ->searchable(),
                 TextColumn::make('status')

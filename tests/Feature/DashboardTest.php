@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\StudentStatus;
 use App\Filament\Widgets\DashboardStats;
 use App\Models\Student;
 use App\Models\User;
@@ -25,11 +26,11 @@ it('shows tenant-scoped active student metrics', function (): void {
     $otherUser = User::factory()->create();
 
     app(TenantContext::class)->setCurrent($user->tenant);
-    Student::factory()->create(['status' => 'active']);
-    Student::factory()->create(['status' => 'left']);
+    Student::factory()->create(['status' => StudentStatus::Active]);
+    Student::factory()->create(['status' => StudentStatus::Left]);
 
     app(TenantContext::class)->setCurrent($otherUser->tenant);
-    Student::factory()->count(3)->create(['status' => 'active']);
+    Student::factory()->count(3)->create(['status' => StudentStatus::Active]);
 
     app(TenantContext::class)->setCurrent($user->tenant);
 
