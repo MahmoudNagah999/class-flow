@@ -122,7 +122,6 @@ it('selects a student by name when enrolling and shows the name in the enrollmen
         'student_id' => $student->getKey(),
         'billing_type' => BillingType::Monthly->value,
         'agreed_price' => 250,
-        'status' => EnrollmentStatus::Active->value,
     ])->assertHasNoFormErrors();
 
     $enrollment = Enrollment::query()->where('student_id', $student->getKey())->firstOrFail();
@@ -130,4 +129,6 @@ it('selects a student by name when enrolling and shows the name in the enrollmen
     $enrollments
         ->assertCanSeeTableRecords([$enrollment])
         ->assertSeeText($student->name);
+
+    expect($enrollment->status)->toBe(EnrollmentStatus::Active);
 });

@@ -9,6 +9,8 @@ use App\Models\Student;
 use App\Models\TeachingGroup;
 use App\Tenancy\TenantContext;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 class EnrollStudent
@@ -22,42 +24,60 @@ class EnrollStudent
     ): Enrollment {
         $tenant = app(TenantContext::class)->current();
 
-        if (
-            $tenant === null
-            || (string) $student->tenant_id !== (string) $tenant->getKey()
-            || (string) $group->tenant_id !== (string) $tenant->getKey()
-        ) {
+        if ($tenant === null) {
             throw new AuthorizationException('The student and teaching group must belong to the current tenant.');
         }
 
-        $activeEnrollmentExists = Enrollment::query()
-            ->where('student_id', $student->getKey())
-            ->where('teaching_group_id', $group->getKey())
-            ->where('status', EnrollmentStatus::Active)
-            ->exists();
+        return DB::transaction(function () use ($student, $group, $billingType, $agreedPrice, $enrolledAt, $tenant): Enrollment {
+            $lockedStudent = Student::query()
+                ->lockForUpdate()
+                ->find($student->getKey());
+            $currentGroup = TeachingGroup::query()->find($group->getKey());
 
-        if ($activeEnrollmentExists) {
-            throw new InvalidArgumentException('The student is already actively enrolled in this teaching group.');
-        }
+            if (
+                $lockedStudent === null
+                || $currentGroup === null
+                || (string) $lockedStudent->tenant_id !== (string) $tenant->getKey()
+                || (string) $currentGroup->tenant_id !== (string) $tenant->getKey()
+            ) {
+                throw new AuthorizationException('The student and teaching group must belong to the current tenant.');
+            }
 
-        $billingType = $billingType instanceof BillingType
-            ? $billingType
-            : BillingType::tryFrom((string) ($billingType ?? $group->default_billing_type->value));
+            $price = $agreedPrice ?? $currentGroup->default_price;
 
-        if ($billingType === null) {
-            throw new InvalidArgumentException('Invalid billing type.');
-        }
+            if (! is_numeric($price) || (float) $price < 0) {
+                throw ValidationException::withMessages([
+                    'agreed_price' => 'The agreed price must be a non-negative number.',
+                ]);
+            }
 
-        $price = $agreedPrice ?? $group->default_price;
+            $billingType = $billingType instanceof BillingType
+                ? $billingType
+                : BillingType::tryFrom((string) ($billingType ?? $currentGroup->default_billing_type->value));
 
-        return Enrollment::query()->create([
-            'student_id' => $student->getKey(),
-            'teaching_group_id' => $group->getKey(),
-            'billing_type' => $billingType,
-            'agreed_price' => $price,
-            'status' => EnrollmentStatus::Active,
-            'enrolled_at' => $enrolledAt ?? now(),
-        ]);
+            if ($billingType === null) {
+                throw new InvalidArgumentException('Invalid billing type.');
+            }
+
+            $activeEnrollmentExists = Enrollment::query()
+                ->where('student_id', $lockedStudent->getKey())
+                ->where('teaching_group_id', $currentGroup->getKey())
+                ->where('status', EnrollmentStatus::Active)
+                ->exists();
+
+            if ($activeEnrollmentExists) {
+                throw new InvalidArgumentException('The student is already actively enrolled in this teaching group.');
+            }
+
+            return Enrollment::query()->create([
+                'student_id' => $lockedStudent->getKey(),
+                'teaching_group_id' => $currentGroup->getKey(),
+                'billing_type' => $billingType,
+                'agreed_price' => $price,
+                'status' => EnrollmentStatus::Active,
+                'enrolled_at' => $enrolledAt ?? now(),
+            ]);
+        });
     }
 
     public function execute(

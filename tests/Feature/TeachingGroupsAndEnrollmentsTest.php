@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Tenancy\TenantContext;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 uses(RefreshDatabase::class);
@@ -105,7 +106,8 @@ it('prevents duplicate active enrollment and preserves cancellation history', fu
     app(CancelEnrollment::class)->handle($enrollment);
 
     expect(Enrollment::query()->find($enrollment->getKey())->status)->toBe(EnrollmentStatus::Cancelled)
-        ->and($enrollment->fresh()->cancelled_at)->not->toBeNull();
+        ->and($enrollment->fresh()->cancelled_at)->not->toBeNull()
+        ->and(Enrollment::query()->count())->toBe(1);
 });
 
 it('rejects cross tenant teaching group and enrollment relationships', function (): void {
@@ -118,8 +120,10 @@ it('rejects cross tenant teaching group and enrollment relationships', function 
         'name' => 'Omar Adel',
         'status' => StudentStatus::Active,
     ]);
+    $group = TeachingGroup::factory()->create();
 
     $context->setCurrent($otherUser->tenant);
+    $otherStudent = Student::factory()->create();
     $otherGroup = TeachingGroup::query()->create([
         'name' => 'Physics',
         'group_type' => 'group',
@@ -131,6 +135,8 @@ it('rejects cross tenant teaching group and enrollment relationships', function 
 
     expect(fn () => app(EnrollStudent::class)->handle($student, $otherGroup))
         ->toThrow(AuthorizationException::class)
+        ->and(fn () => app(EnrollStudent::class)->handle($otherStudent, $group))
+        ->toThrow(AuthorizationException::class)
         ->and(fn () => TeachingGroup::query()->create([
             'name' => 'Invalid Subject',
             'subject_id' => null,
@@ -138,4 +144,17 @@ it('rejects cross tenant teaching group and enrollment relationships', function 
             'default_billing_type' => 'monthly',
             'default_price' => 100,
         ]))->not->toThrow(AuthorizationException::class);
+});
+
+it('rejects a negative agreed price inside the enrollment action', function (): void {
+    $user = User::factory()->create();
+    app(TenantContext::class)->setCurrent($user->tenant);
+
+    $student = Student::factory()->create();
+    $group = TeachingGroup::factory()->create();
+
+    expect(fn () => app(EnrollStudent::class)->handle($student, $group, agreedPrice: -1))
+        ->toThrow(ValidationException::class);
+
+    expect(Enrollment::query()->count())->toBe(0);
 });
