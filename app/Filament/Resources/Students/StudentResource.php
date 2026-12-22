@@ -6,6 +6,7 @@ use App\Filament\Resources\Students\Pages\CreateStudent;
 use App\Filament\Resources\Students\Pages\EditStudent;
 use App\Filament\Resources\Students\Pages\ListStudents;
 use App\Filament\Resources\Students\Pages\ViewStudent;
+use App\Filament\Resources\Students\RelationManagers\AttendancesRelationManager;
 use App\Filament\Resources\Students\RelationManagers\ChargesRelationManager;
 use App\Filament\Resources\Students\RelationManagers\EnrollmentsRelationManager;
 use App\Filament\Resources\Students\RelationManagers\PaymentsRelationManager;
@@ -38,6 +39,7 @@ class StudentResource extends Resource
     {
         return [
             EnrollmentsRelationManager::class,
+            AttendancesRelationManager::class,
             ChargesRelationManager::class,
             PaymentsRelationManager::class,
         ];
