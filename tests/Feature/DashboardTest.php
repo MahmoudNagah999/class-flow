@@ -37,7 +37,7 @@ it('shows tenant-scoped active student metrics', function (): void {
         ->get('/admin')
         ->assertOk()
         ->assertSee('EN')
-        ->assertSee('عربي');
+        ->assertSee('AR');
 
     Livewire::test(DashboardStats::class)
         ->assertSee(__('dashboard.active_students'))
