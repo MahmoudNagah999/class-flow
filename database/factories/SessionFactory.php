@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\SessionType;
 use App\Models\Schedule;
 use App\Models\Session;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -26,6 +27,7 @@ class SessionFactory extends Factory
             'starts_at' => now()->addDay(),
             'ends_at' => now()->addDay()->addHour(),
             'status' => 'scheduled',
+            'type' => SessionType::Regular,
         ];
     }
 }

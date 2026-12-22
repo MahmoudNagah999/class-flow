@@ -2,9 +2,16 @@
 
 namespace App\Filament\Resources\Sessions\Schemas;
 
+use App\Enums\SessionType;
+use App\Models\Schedule;
+use App\Models\Session;
+use Closure;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Builder;
 
 class SessionForm
 {
@@ -15,15 +22,59 @@ class SessionForm
                 Select::make('teaching_group_id')
                     ->label('Teaching group')
                     ->relationship('teachingGroup', 'name')
+                    ->live()
+                    ->afterStateUpdated(function (Set $set): void {
+                        $set('schedule_id', null);
+                        $set('original_session_id', null);
+                    })
                     ->required(),
                 Select::make('schedule_id')
                     ->label('Schedule')
-                    ->relationship('schedule', 'name'),
+                    ->relationship(
+                        name: 'schedule',
+                        titleAttribute: 'name',
+                        modifyQueryUsing: fn (Builder $query, Get $get): Builder => $query
+                            ->where('teaching_group_id', $get('teaching_group_id')),
+                    )
+                    ->getOptionLabelFromRecordUsing(fn (Schedule $record): string => sprintf(
+                        '%s - %s %s',
+                        filled($record->name) ? $record->name : 'Unnamed schedule',
+                        $record->starts_on->format('M j, Y'),
+                        $record->start_time,
+                    )),
+                Select::make('type')
+                    ->required()
+                    ->default(SessionType::Regular->value)
+                    ->options([
+                        SessionType::Regular->value => SessionType::Regular->label(),
+                        SessionType::Makeup->value => SessionType::Makeup->label(),
+                        SessionType::Extra->value => SessionType::Extra->label(),
+                    ])
+                    ->live()
+                    ->afterStateUpdated(function (?string $state, Set $set): void {
+                        if ($state !== SessionType::Makeup->value) {
+                            $set('original_session_id', null);
+                        }
+                    }),
+                Select::make('original_session_id')
+                    ->label('Original session')
+                    ->relationship(
+                        name: 'originalSession',
+                        titleAttribute: 'starts_at',
+                        modifyQueryUsing: fn (Builder $query, Get $get): Builder => $query
+                            ->where('teaching_group_id', $get('teaching_group_id')),
+                    )
+                    ->getOptionLabelFromRecordUsing(fn (Session $record): string => sprintf(
+                        'Session - %s',
+                        $record->starts_at->format('M j, Y g:i A'),
+                    ))
+                    ->visible(fn (Get $get): bool => $get('type') === SessionType::Makeup->value),
                 DateTimePicker::make('starts_at')
                     ->seconds(false)
                     ->required(),
                 DateTimePicker::make('ends_at')
-                    ->seconds(false),
+                    ->seconds(false)
+                    ->rules([self::sessionValidationRule('ends_at')]),
                 Select::make('status')
                     ->required()
                     ->default('scheduled')
@@ -33,5 +84,20 @@ class SessionForm
                         'cancelled' => 'Cancelled',
                     ]),
             ]);
+    }
+
+    private static function sessionValidationRule(string $field): Closure
+    {
+        return fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get, $field): void {
+            $session = new Session([
+                'starts_at' => $get('starts_at'),
+                'ends_at' => $get('ends_at'),
+            ]);
+            $error = $session->validationErrors()[$field] ?? null;
+
+            if ($error !== null) {
+                $fail($error);
+            }
+        };
     }
 }

@@ -6,9 +6,11 @@ use App\Actions\RecordAttendance;
 use App\Enums\AttendanceStatus;
 use App\Enums\ScheduleRecurrence;
 use App\Enums\ScheduleStatus;
+use App\Enums\SessionType;
 use App\Enums\StudentStatus;
 use App\Filament\Resources\Schedules\Pages\CreateSchedule;
 use App\Filament\Resources\Schedules\Pages\ListSchedules;
+use App\Filament\Resources\Sessions\Pages\CreateSession;
 use App\Models\Enrollment;
 use App\Models\Schedule;
 use App\Models\Session;
@@ -51,7 +53,190 @@ it('generates recurring sessions for a teaching group', function (): void {
     );
 
     expect($sessions)->toHaveCount(2)
+        ->and($sessions->first()->type)->toBe(SessionType::Regular)
         ->and($schedule->sessions()->count())->toBe(2);
+});
+
+it('preserves existing session times when a schedule time changes', function (): void {
+    $user = User::factory()->create();
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+    $schedule = Schedule::factory()->for($group)->create([
+        'weekdays' => [1],
+        'starts_on' => '2026-12-21',
+        'ends_on' => '2026-12-31',
+        'start_time' => '16:00',
+        'end_time' => '17:00',
+    ]);
+
+    $session = app(GenerateSessions::class)
+        ->handle($schedule, CarbonImmutable::parse('2026-12-21'))
+        ->firstOrFail();
+    $schedule->update([
+        'start_time' => '18:00',
+        'end_time' => '19:00',
+    ]);
+    app(GenerateSessions::class)->handle($schedule, CarbonImmutable::parse('2026-12-21'));
+
+    expect($session->fresh()->starts_at->toDateTimeString())->toBe('2026-12-21 16:00:00')
+        ->and($session->fresh()->ends_at->toDateTimeString())->toBe('2026-12-21 17:00:00');
+});
+
+it('preserves existing sessions when a schedule weekday changes', function (): void {
+    $user = User::factory()->create();
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+    $schedule = Schedule::factory()->for($group)->create([
+        'weekdays' => [1],
+        'starts_on' => '2026-12-21',
+        'ends_on' => '2026-12-31',
+    ]);
+
+    $session = app(GenerateSessions::class)
+        ->handle($schedule, CarbonImmutable::parse('2026-12-21'))
+        ->firstOrFail();
+    $schedule->update(['weekdays' => [3]]);
+    app(GenerateSessions::class)->handle($schedule, CarbonImmutable::parse('2026-12-23'));
+
+    expect($session->fresh()->starts_at->toDateTimeString())->toBe('2026-12-21 16:00:00');
+});
+
+it('preserves existing sessions when a schedule teaching group changes', function (): void {
+    $user = User::factory()->create();
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+    $newGroup = TeachingGroup::factory()->create();
+    $schedule = Schedule::factory()->for($group)->create([
+        'weekdays' => [1],
+        'starts_on' => '2026-12-21',
+        'ends_on' => '2026-12-31',
+    ]);
+
+    $session = app(GenerateSessions::class)
+        ->handle($schedule, CarbonImmutable::parse('2026-12-21'))
+        ->firstOrFail();
+    $schedule->update(['teaching_group_id' => $newGroup->getKey()]);
+
+    expect($session->fresh()->teaching_group_id)->toBe($group->getKey());
+});
+
+it('casts session types and resolves original and replacement sessions', function (): void {
+    $user = User::factory()->create();
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+    $schedule = Schedule::factory()->for($group)->create();
+    $original = Session::query()->create([
+        'teaching_group_id' => $group->getKey(),
+        'schedule_id' => $schedule->getKey(),
+        'starts_at' => '2026-12-21 16:00:00',
+        'ends_at' => null,
+    ]);
+    $replacement = Session::query()->create([
+        'teaching_group_id' => $group->getKey(),
+        'schedule_id' => $schedule->getKey(),
+        'type' => SessionType::Makeup,
+        'original_session_id' => $original->getKey(),
+        'starts_at' => '2026-12-22 16:00:00',
+    ]);
+
+    expect($replacement->fresh()->type)->toBe(SessionType::Makeup)
+        ->and($replacement->originalSession->is($original))->toBeTrue()
+        ->and($original->replacementSessions->modelKeys())->toBe([$replacement->getKey()]);
+
+    $original->delete();
+
+    expect($replacement->fresh()->original_session_id)->toBeNull();
+});
+
+it('rejects session end times before or equal to their start times in the model and Filament', function (string $endTime): void {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+
+    expect(fn () => Session::query()->create([
+        'teaching_group_id' => $group->getKey(),
+        'starts_at' => '2026-12-21 16:00:00',
+        'ends_at' => $endTime,
+    ]))->toThrow(ValidationException::class);
+
+    Livewire::test(CreateSession::class)
+        ->fillForm([
+            'teaching_group_id' => $group->getKey(),
+            'type' => SessionType::Regular->value,
+            'starts_at' => '2026-12-21 16:00:00',
+            'ends_at' => $endTime,
+            'status' => 'scheduled',
+        ])
+        ->call('create')
+        ->assertHasFormErrors(['ends_at'])
+        ->assertSeeText('The end time must be after the start time.')
+        ->assertNoRedirect();
+
+    expect(Session::query()->count())->toBe(0);
+})->with([
+    'end time before start time' => '2026-12-21 15:59:00',
+    'end time equal to start time' => '2026-12-21 16:00:00',
+]);
+
+it('rejects original sessions outside the teaching group or on regular sessions', function (): void {
+    $user = User::factory()->create();
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+    $otherGroup = TeachingGroup::factory()->create();
+    $original = Session::query()->create([
+        'teaching_group_id' => $group->getKey(),
+        'starts_at' => '2026-12-21 16:00:00',
+    ]);
+
+    expect(fn () => Session::query()->create([
+        'teaching_group_id' => $otherGroup->getKey(),
+        'starts_at' => '2026-12-22 16:00:00',
+        'type' => SessionType::Makeup,
+        'original_session_id' => $original->getKey(),
+    ]))->toThrow(ValidationException::class)
+        ->and(fn () => Session::query()->create([
+            'teaching_group_id' => $group->getKey(),
+            'starts_at' => '2026-12-22 16:00:00',
+            'original_session_id' => $original->getKey(),
+        ]))->toThrow(ValidationException::class);
+});
+
+it('rejects a session referencing itself as its original session', function (): void {
+    $user = User::factory()->create();
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+    $session = Session::query()->create([
+        'teaching_group_id' => $group->getKey(),
+        'starts_at' => '2026-12-21 16:00:00',
+        'type' => SessionType::Makeup,
+    ]);
+    $session->original_session_id = $session->getKey();
+
+    expect(fn () => $session->save())->toThrow(ValidationException::class);
+});
+
+it('rejects an original session from another tenant', function (): void {
+    $user = User::factory()->create();
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+
+    $otherUser = User::factory()->create();
+    app(TenantContext::class)->setCurrent($otherUser->tenant);
+    $otherGroup = TeachingGroup::factory()->create();
+    $original = Session::query()->create([
+        'teaching_group_id' => $otherGroup->getKey(),
+        'starts_at' => '2026-12-21 16:00:00',
+    ]);
+
+    app(TenantContext::class)->setCurrent($user->tenant);
+
+    expect(fn () => Session::query()->create([
+        'teaching_group_id' => $group->getKey(),
+        'starts_at' => '2026-12-22 16:00:00',
+        'type' => SessionType::Makeup,
+        'original_session_id' => $original->getKey(),
+    ]))->toThrow(ValidationException::class);
 });
 
 it('rejects end times before or equal to the start time on save and in Filament', function (string $endTime): void {

@@ -8,6 +8,7 @@ erDiagram
     TEACHING_GROUPS ||--o{ SCHEDULES : has
     TEACHING_GROUPS ||--o{ CLASS_SESSIONS : has
     SCHEDULES ||--o{ CLASS_SESSIONS : generates
+    CLASS_SESSIONS ||--o{ CLASS_SESSIONS : replaces
     CLASS_SESSIONS ||--o{ ATTENDANCES : records
     ENROLLMENTS ||--o{ ATTENDANCES : participates
 
@@ -48,6 +49,8 @@ erDiagram
         bigint tenant_id FK
         bigint teaching_group_id FK
         bigint schedule_id FK
+        string type
+        bigint original_session_id FK
         timestamp starts_at
         timestamp ends_at
         string status
@@ -63,6 +66,10 @@ erDiagram
         timestamp recorded_at
     }
 ```
+
+Session types are `regular`, `makeup`, and `extra`. A makeup session may reference an
+original session from the same tenant and teaching group; deleting the original clears
+that reference.
 
 `tenant_users.user_id` is unique, so an account can belong to only one workspace.
 The composite (`tenant_id`, `user_id`) is also unique, and both foreign keys cascade on

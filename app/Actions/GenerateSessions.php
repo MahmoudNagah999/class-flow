@@ -5,6 +5,7 @@ namespace App\Actions;
 use App\Enums\ScheduleRecurrence;
 use App\Enums\ScheduleStatus;
 use App\Enums\SessionStatus;
+use App\Enums\SessionType;
 use App\Models\Schedule;
 use App\Models\Session;
 use Carbon\CarbonImmutable;
@@ -60,6 +61,7 @@ class GenerateSessions
                         'teaching_group_id' => $schedule->teaching_group_id,
                         'ends_at' => $endsAt,
                         'status' => SessionStatus::Scheduled,
+                        'type' => SessionType::Regular,
                     ],
                 );
 

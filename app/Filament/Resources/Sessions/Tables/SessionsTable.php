@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Sessions\Tables;
 
+use App\Enums\SessionType;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -23,6 +24,10 @@ class SessionsTable
                     ->sortable(),
                 TextColumn::make('ends_at')
                     ->dateTime()
+                    ->sortable(),
+                TextColumn::make('type')
+                    ->badge()
+                    ->formatStateUsing(fn (SessionType $state): string => $state->label())
                     ->sortable(),
                 TextColumn::make('status')
                     ->badge()

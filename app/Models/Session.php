@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\SessionStatus;
+use App\Enums\SessionType;
 use App\Models\Concerns\BelongsToTenant;
 use App\Tenancy\TenantContext;
 use Database\Factories\SessionFactory;
@@ -12,13 +13,20 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 
 /**
+ * @property Carbon $starts_at
+ * @property Carbon|null $ends_at
  * @property SessionStatus $status
+ * @property SessionType $type
  */
 #[Fillable([
     'teaching_group_id',
     'schedule_id',
+    'type',
+    'original_session_id',
     'starts_at',
     'ends_at',
     'status',
@@ -27,6 +35,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Session extends Model
 {
     protected $table = 'class_sessions';
+
+    protected $attributes = [
+        'type' => SessionType::Regular->value,
+    ];
 
     /** @use HasFactory<SessionFactory> */
     use BelongsToTenant, HasFactory;
@@ -55,6 +67,43 @@ class Session extends Model
                     throw new AuthorizationException('The schedule must belong to the same teaching group.');
                 }
             }
+
+            $validationErrors = $session->validationErrors();
+
+            if ($validationErrors !== []) {
+                throw ValidationException::withMessages($validationErrors);
+            }
+
+            if ($session->original_session_id !== null) {
+                $originalSession = Session::query()->find($session->original_session_id);
+
+                if (
+                    $originalSession === null
+                    || (string) $originalSession->tenant_id !== (string) $tenant->getKey()
+                ) {
+                    throw ValidationException::withMessages([
+                        'original_session_id' => 'The original session must belong to the same tenant.',
+                    ]);
+                }
+
+                if ($originalSession->is($session)) {
+                    throw ValidationException::withMessages([
+                        'original_session_id' => 'A session cannot be its own original session.',
+                    ]);
+                }
+
+                if ((string) $originalSession->teaching_group_id !== (string) $session->teaching_group_id) {
+                    throw ValidationException::withMessages([
+                        'original_session_id' => 'The original session must belong to the same teaching group.',
+                    ]);
+                }
+
+                if ($session->type !== SessionType::Makeup) {
+                    throw ValidationException::withMessages([
+                        'original_session_id' => 'Only makeup sessions can reference an original session.',
+                    ]);
+                }
+            }
         });
     }
 
@@ -65,7 +114,24 @@ class Session extends Model
             'ends_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'status' => SessionStatus::class,
+            'type' => SessionType::class,
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function validationErrors(): array
+    {
+        if (
+            filled($this->starts_at)
+            && filled($this->ends_at)
+            && Carbon::parse($this->ends_at)->lessThanOrEqualTo(Carbon::parse($this->starts_at))
+        ) {
+            return ['ends_at' => 'The end time must be after the start time.'];
+        }
+
+        return [];
     }
 
     public function teachingGroup(): BelongsTo
@@ -76,6 +142,16 @@ class Session extends Model
     public function schedule(): BelongsTo
     {
         return $this->belongsTo(Schedule::class);
+    }
+
+    public function originalSession(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'original_session_id');
+    }
+
+    public function replacementSessions(): HasMany
+    {
+        return $this->hasMany(self::class, 'original_session_id');
     }
 
     public function attendances(): HasMany
