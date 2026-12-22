@@ -133,11 +133,15 @@ php vendor/bin/pint
 PHP 8.4 and a MySQL 8 service container. The service exposes `class_flow_test` with the
 `root` / `root` credentials used by `phpunit.xml`.
 
+The pipeline also builds the Vite assets. A healthy Laravel application exposes its
+health endpoint at `/up`.
+
 ## Project documentation
 
 - [`docs/architecture/project-structure.md`](docs/architecture/project-structure.md) — folder
   structure and architecture principles
 - [`docs/database/erd.md`](docs/database/erd.md) — database entity relationship diagram
+- [`docs/deployment/vps.md`](docs/deployment/vps.md) — production deployment and VPS operations
 
 ## Security notes
 
