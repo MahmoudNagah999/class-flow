@@ -2,6 +2,8 @@
 
 namespace App\Actions;
 
+use App\Enums\ScheduleRecurrence;
+use App\Enums\ScheduleStatus;
 use App\Enums\SessionStatus;
 use App\Models\Schedule;
 use App\Models\Session;
@@ -12,7 +14,7 @@ class GenerateSessions
 {
     public function handle(Schedule $schedule, ?CarbonImmutable $through = null): Collection
     {
-        if ($schedule->status !== 'active') {
+        if ($schedule->status !== ScheduleStatus::Active || $schedule->validationErrors() !== []) {
             return collect();
         }
 
@@ -34,10 +36,9 @@ class GenerateSessions
             $weekIndex = (int) floor($schedule->starts_on->diffInDays($date, false) / 7);
 
             $matchesRecurrence = match ($schedule->recurrence) {
-                'daily' => (int) $schedule->starts_on->diffInDays($date, false) % max(1, $schedule->interval) === 0,
-                'weekly' => $weekIndex % max(1, $schedule->interval) === 0
-                    && ($weekdays->isEmpty() || $weekdays->contains((int) $date->dayOfWeek)),
-                default => $weekdays->isEmpty() || $weekdays->contains((int) $date->dayOfWeek),
+                ScheduleRecurrence::Daily => (int) $schedule->starts_on->diffInDays($date, false) % max(1, $schedule->interval) === 0,
+                ScheduleRecurrence::Weekly => $weekIndex % max(1, $schedule->interval) === 0
+                    && $weekdays->contains((int) $date->dayOfWeek),
             };
 
             if ($matchesRecurrence) {
@@ -48,9 +49,6 @@ class GenerateSessions
                 if ($schedule->end_time !== null) {
                     [$endHour, $endMinute] = array_pad(explode(':', $schedule->end_time), 2, '0');
                     $endsAt = $date->setTime((int) $endHour, (int) $endMinute);
-                    if ($endsAt->lt($startsAt)) {
-                        $endsAt = $endsAt->addDay();
-                    }
                 }
 
                 $session = Session::query()->firstOrCreate(
