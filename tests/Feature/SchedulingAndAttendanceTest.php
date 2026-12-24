@@ -725,6 +725,271 @@ it('records attendance per enrollment and session with status chargeability', fu
         ->and(AttendanceStatus::Excused->isChargeable())->toBeFalse();
 });
 
+it('marks all attendance statuses from the session action', function (): void {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+    $session = Session::factory()->for($group)->create(['schedule_id' => null]);
+    $enrollments = [];
+    $attendanceRows = [];
+
+    foreach (AttendanceStatus::cases() as $status) {
+        $student = Student::factory()->create(['name' => $status->label()]);
+        $enrollment = Enrollment::factory()->for($group)->for($student)->create();
+        $enrollments[] = $enrollment;
+        $attendanceRows[] = [
+            'enrollment_id' => $enrollment->getKey(),
+            'student_name' => $student->name,
+            'status' => $status->value,
+        ];
+    }
+
+    Livewire::test(ListSessions::class)
+        ->assertTableActionVisible('markAttendance', $session)
+        ->callAction(TestAction::make('markAttendance')->table($session), [
+            'attendance' => $attendanceRows,
+        ])
+        ->assertHasNoFormErrors();
+
+    Livewire::test(EditSession::class, ['record' => $session->getRouteKey()])
+        ->assertActionVisible('markAttendance');
+
+    expect(Attendance::query()->count())->toBe(4);
+
+    foreach (AttendanceStatus::cases() as $index => $status) {
+        expect(Attendance::query()
+            ->where('enrollment_id', $enrollments[$index]->getKey())
+            ->sole()
+            ->status)->toBe($status);
+    }
+});
+
+it('updates attendance without creating duplicates and preserves unchanged timestamps', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-12-24 12:00:00', 'UTC'));
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+    $session = Session::factory()->for($group)->create(['schedule_id' => null]);
+    $firstStudent = Student::factory()->create();
+    $secondStudent = Student::factory()->create();
+    $firstEnrollment = Enrollment::factory()->for($group)->for($firstStudent)->create();
+    $secondEnrollment = Enrollment::factory()->for($group)->for($secondStudent)->create();
+
+    Livewire::test(ListSessions::class)
+        ->callAction(TestAction::make('markAttendance')->table($session), [
+            'attendance' => [
+                [
+                    'enrollment_id' => $firstEnrollment->getKey(),
+                    'student_name' => $firstStudent->name,
+                    'status' => AttendanceStatus::Present->value,
+                ],
+                [
+                    'enrollment_id' => $secondEnrollment->getKey(),
+                    'student_name' => $secondStudent->name,
+                    'status' => AttendanceStatus::Present->value,
+                ],
+            ],
+        ])
+        ->assertHasNoFormErrors();
+
+    $unchangedRecordedAt = Attendance::query()
+        ->where('enrollment_id', $secondEnrollment->getKey())
+        ->sole()
+        ->getRawOriginal('recorded_at');
+
+    $this->travelTo(CarbonImmutable::parse('2026-12-24 12:10:00', 'UTC'));
+
+    Livewire::test(ListSessions::class)
+        ->callAction(TestAction::make('markAttendance')->table($session), [
+            'attendance' => [
+                [
+                    'enrollment_id' => $firstEnrollment->getKey(),
+                    'student_name' => $firstStudent->name,
+                    'status' => AttendanceStatus::Late->value,
+                ],
+                [
+                    'enrollment_id' => $secondEnrollment->getKey(),
+                    'student_name' => $secondStudent->name,
+                    'status' => AttendanceStatus::Present->value,
+                ],
+            ],
+        ])
+        ->assertHasNoFormErrors();
+
+    expect(Attendance::query()->count())->toBe(2)
+        ->and(Attendance::query()->where('enrollment_id', $firstEnrollment->getKey())->sole()->status)
+        ->toBe(AttendanceStatus::Late)
+        ->and(Attendance::query()->where('enrollment_id', $firstEnrollment->getKey())->sole()->getRawOriginal('recorded_at'))
+        ->toBe('2026-12-24 12:10:00')
+        ->and(Attendance::query()->where('enrollment_id', $secondEnrollment->getKey())->sole()->getRawOriginal('recorded_at'))
+        ->toBe($unchangedRecordedAt);
+
+    $this->travelBack();
+});
+
+it('sets chargeable values for all attendance statuses through the session action', function (): void {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+    $session = Session::factory()->for($group)->create(['schedule_id' => null]);
+    $attendanceRows = [];
+
+    foreach (AttendanceStatus::cases() as $status) {
+        $student = Student::factory()->create();
+        $enrollment = Enrollment::factory()->for($group)->for($student)->create();
+        $attendanceRows[] = [
+            'enrollment_id' => $enrollment->getKey(),
+            'student_name' => $student->name,
+            'status' => $status->value,
+        ];
+    }
+
+    Livewire::test(ListSessions::class)
+        ->callAction(TestAction::make('markAttendance')->table($session), [
+            'attendance' => $attendanceRows,
+        ])
+        ->assertHasNoFormErrors();
+
+    expect(Attendance::query()
+        ->get()
+        ->mapWithKeys(fn (Attendance $attendance): array => [
+            $attendance->status->value => $attendance->chargeable,
+        ])
+        ->all())->toBe([
+            AttendanceStatus::Present->value => true,
+            AttendanceStatus::Late->value => true,
+            AttendanceStatus::Absent->value => false,
+            AttendanceStatus::Excused->value => false,
+        ]);
+});
+
+it('skips students whose attendance status is left empty', function (): void {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+    $session = Session::factory()->for($group)->create(['schedule_id' => null]);
+    $markedStudent = Student::factory()->create();
+    $unmarkedStudent = Student::factory()->create();
+    $markedEnrollment = Enrollment::factory()->for($group)->for($markedStudent)->create();
+    $unmarkedEnrollment = Enrollment::factory()->for($group)->for($unmarkedStudent)->create();
+
+    Livewire::test(ListSessions::class)
+        ->callAction(TestAction::make('markAttendance')->table($session), [
+            'attendance' => [
+                [
+                    'enrollment_id' => $markedEnrollment->getKey(),
+                    'student_name' => $markedStudent->name,
+                    'status' => AttendanceStatus::Present->value,
+                ],
+                [
+                    'enrollment_id' => $unmarkedEnrollment->getKey(),
+                    'student_name' => $unmarkedStudent->name,
+                    'status' => null,
+                ],
+            ],
+        ])
+        ->assertHasNoFormErrors();
+
+    expect(Attendance::query()->count())->toBe(1)
+        ->and(Attendance::query()->sole()->enrollment_id)->toBe($markedEnrollment->getKey());
+});
+
+it('allows updating attendance after the student enrollment is cancelled', function (): void {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+    $session = Session::factory()->for($group)->create(['schedule_id' => null]);
+    $student = Student::factory()->create();
+    $enrollment = Enrollment::factory()->for($group)->for($student)->create();
+
+    Livewire::test(ListSessions::class)
+        ->callAction(TestAction::make('markAttendance')->table($session), [
+            'attendance' => [
+                [
+                    'enrollment_id' => $enrollment->getKey(),
+                    'student_name' => $student->name,
+                    'status' => AttendanceStatus::Present->value,
+                ],
+            ],
+        ])
+        ->assertHasNoFormErrors();
+
+    app(CancelEnrollment::class)->handle($enrollment);
+
+    Livewire::test(ListSessions::class)
+        ->callAction(TestAction::make('markAttendance')->table($session), [
+            'attendance' => [
+                [
+                    'enrollment_id' => $enrollment->getKey(),
+                    'student_name' => $student->name,
+                    'status' => AttendanceStatus::Excused->value,
+                ],
+            ],
+        ])
+        ->assertHasNoFormErrors();
+
+    expect(Attendance::query()->count())->toBe(1)
+        ->and(Attendance::query()->sole()->status)->toBe(AttendanceStatus::Excused);
+});
+
+it('hides attendance marking for a cancelled session', function (): void {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+    $session = Session::factory()->for($group)->create(['schedule_id' => null]);
+
+    app(CancelSession::class)->handle($session);
+
+    Livewire::test(ListSessions::class)
+        ->assertTableActionHidden('markAttendance', $session);
+
+    Livewire::test(EditSession::class, ['record' => $session->getRouteKey()])
+        ->assertActionHidden('markAttendance');
+
+    expect(Attendance::query()->count())->toBe(0);
+});
+
+it('does not mark attendance for a student from another tenant', function (): void {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+    $session = Session::factory()->for($group)->create(['schedule_id' => null]);
+    $student = Student::factory()->create();
+    Enrollment::factory()->for($group)->for($student)->create();
+
+    $otherUser = User::factory()->create();
+    app(TenantContext::class)->setCurrent($otherUser->tenant);
+    $otherGroup = TeachingGroup::factory()->create();
+    $otherSession = Session::factory()->for($otherGroup)->create(['schedule_id' => null]);
+    $otherStudent = Student::factory()->create();
+    $otherEnrollment = Enrollment::factory()->for($otherGroup)->for($otherStudent)->create();
+
+    app(TenantContext::class)->setCurrent($user->tenant);
+
+    Livewire::test(ListSessions::class)
+        ->assertCanSeeTableRecords([$session])
+        ->assertCanNotSeeTableRecords([$otherSession])
+        ->callAction(TestAction::make('markAttendance')->table($session), [
+            'attendance' => [
+                [
+                    'enrollment_id' => $otherEnrollment->getKey(),
+                    'student_name' => $otherStudent->name,
+                    'status' => AttendanceStatus::Present->value,
+                ],
+            ],
+        ])
+        ->assertHasFormErrors();
+
+    expect(Attendance::query()->count())->toBe(0);
+});
+
 it('rejects attendance for an inactive enrollment', function (): void {
     $user = User::factory()->create();
     app(TenantContext::class)->setCurrent($user->tenant);

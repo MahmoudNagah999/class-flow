@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Sessions\Tables;
 use App\Actions\CancelSession;
 use App\Enums\SessionStatus;
 use App\Enums\SessionType;
+use App\Filament\Resources\Sessions\Actions\MarkAttendanceAction;
 use App\Models\Session;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
@@ -95,6 +96,7 @@ class SessionsTable
                     }),
             ])
             ->recordActions([
+                MarkAttendanceAction::make(),
                 EditAction::make(),
                 Action::make('cancel')
                     ->label('Cancel')

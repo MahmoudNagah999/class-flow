@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Sessions\Pages;
 
+use App\Filament\Resources\Sessions\Actions\MarkAttendanceAction;
 use App\Filament\Resources\Sessions\SessionResource;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
@@ -13,6 +14,7 @@ class EditSession extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            MarkAttendanceAction::make(),
             DeleteAction::make(),
         ];
     }
