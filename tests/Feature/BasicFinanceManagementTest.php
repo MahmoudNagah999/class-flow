@@ -2,8 +2,11 @@
 
 use App\Actions\CreateMonthlyCharge;
 use App\Actions\CreatePerSessionCharge;
+use App\Actions\RecordAttendance;
 use App\Actions\RecordPayment;
+use App\Enums\AttendanceStatus;
 use App\Enums\ChargeStatus;
+use App\Enums\ChargeType;
 use App\Enums\PaymentStatus;
 use App\Enums\StudentStatus;
 use App\Models\Attendance;
@@ -15,7 +18,9 @@ use App\Models\Student;
 use App\Models\TeachingGroup;
 use App\Models\User;
 use App\Tenancy\TenantContext;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use InvalidArgumentException;
 
 uses(RefreshDatabase::class);
 
@@ -44,6 +49,52 @@ it('creates monthly charges and records payments against a student', function ()
             'total_payments' => '200.00',
             'outstanding_balance' => '300.00',
         ]);
+});
+
+it('rejects a missing or invalid billing period when creating a monthly charge', function (?string $billingPeriod): void {
+    $user = User::factory()->create();
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $student = Student::factory()->create();
+
+    expect(fn () => app(CreateMonthlyCharge::class)->handle($student, 250, $billingPeriod))
+        ->toThrow(InvalidArgumentException::class, 'Billing period must be in YYYY-MM format with a valid month.');
+})->with([
+    'missing' => [null],
+    'incorrect format' => ['2026-1'],
+    'invalid month' => ['2026-13'],
+]);
+
+it('rejects a student from another tenant when creating a monthly charge', function (): void {
+    $firstUser = User::factory()->create();
+    app(TenantContext::class)->setCurrent($firstUser->tenant);
+    $student = Student::factory()->create();
+
+    $secondUser = User::factory()->create();
+    app(TenantContext::class)->setCurrent($secondUser->tenant);
+
+    expect(fn () => app(CreateMonthlyCharge::class)->handle($student, 250, '2026-12'))
+        ->toThrow(AuthorizationException::class, 'The student must belong to the current tenant.');
+});
+
+it('does not change a monthly charge when attendance is recorded', function (): void {
+    $user = User::factory()->create();
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+    $student = Student::factory()->create();
+    $enrollment = Enrollment::factory()->for($group)->for($student)->create([
+        'billing_type' => 'monthly',
+    ]);
+    $session = Session::factory()->for($group)->create(['schedule_id' => null]);
+    $charge = app(CreateMonthlyCharge::class)->handle($student, 325, '2026-12');
+
+    app(RecordAttendance::class)->handle($session, $enrollment, AttendanceStatus::Present);
+
+    $charge->refresh();
+
+    expect(Charge::query()->count())->toBe(1)
+        ->and($charge->charge_type)->toBe(ChargeType::Monthly)
+        ->and($charge->amount)->toBe('325.00')
+        ->and($charge->billing_period)->toBe('2026-12');
 });
 
 it('creates one per-session charge for chargeable attendance', function (): void {

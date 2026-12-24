@@ -1,15 +1,19 @@
 <?php
 
 use App\Enums\BillingType;
+use App\Enums\ChargeStatus;
 use App\Enums\ChargeType;
 use App\Enums\EnrollmentStatus;
 use App\Enums\PaymentMethod;
 use App\Filament\Resources\Charges\Pages\CreateCharge;
+use App\Filament\Resources\Charges\Pages\EditCharge;
 use App\Filament\Resources\Charges\Pages\ListCharges;
 use App\Filament\Resources\Payments\Pages\CreatePayment;
 use App\Filament\Resources\Payments\Pages\ListPayments;
 use App\Filament\Resources\Students\Pages\CreateStudent;
+use App\Filament\Resources\Students\Pages\EditStudent;
 use App\Filament\Resources\Students\Pages\ListStudents;
+use App\Filament\Resources\Students\RelationManagers\ChargesRelationManager;
 use App\Filament\Resources\TeachingGroups\Pages\EditTeachingGroup;
 use App\Filament\Resources\TeachingGroups\RelationManagers\EnrollmentsRelationManager;
 use App\Models\Charge;
@@ -57,7 +61,6 @@ it('selects a student by name when creating a charge and shows the name in its t
     Livewire::test(CreateCharge::class)
         ->fillForm([
             'student_id' => $student->getKey(),
-            'charge_type' => ChargeType::Monthly->value,
             'amount' => 250,
             'billing_period' => '2026-12',
         ])
@@ -66,9 +69,123 @@ it('selects a student by name when creating a charge and shows the name in its t
 
     $charge = Charge::query()->where('student_id', $student->getKey())->firstOrFail();
 
+    expect($charge->charge_type)->toBe(ChargeType::Monthly)
+        ->and($charge->status)->toBe(ChargeStatus::Valid)
+        ->and($charge->tenant_id)->toBe($student->tenant_id);
+
     Livewire::test(ListCharges::class)
         ->assertCanSeeTableRecords([$charge])
         ->assertSeeText($student->name);
+});
+
+it('creates a monthly charge from a student relation manager for the current tenant', function (): void {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $student = Student::factory()->create();
+
+    Livewire::test(ChargesRelationManager::class, [
+        'ownerRecord' => $student,
+        'pageClass' => EditStudent::class,
+    ])
+        ->callAction(TestAction::make(CreateAction::class)->table(), [
+            'amount' => 325,
+            'billing_period' => '2026-12',
+        ])
+        ->assertHasNoFormErrors();
+
+    $charge = Charge::query()->where('student_id', $student->getKey())->firstOrFail();
+
+    expect($charge->charge_type)->toBe(ChargeType::Monthly)
+        ->and($charge->status)->toBe(ChargeStatus::Valid)
+        ->and($charge->tenant_id)->toBe($student->tenant_id)
+        ->and($charge->billing_period)->toBe('2026-12');
+});
+
+it('requires a billing period when creating a charge from a student relation manager', function (): void {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $student = Student::factory()->create();
+
+    Livewire::test(ChargesRelationManager::class, [
+        'ownerRecord' => $student,
+        'pageClass' => EditStudent::class,
+    ])
+        ->callAction(TestAction::make(CreateAction::class)->table(), [
+            'amount' => 325,
+        ])
+        ->assertHasFormErrors(['billing_period' => 'required']);
+
+    expect(Charge::query()->count())->toBe(0);
+});
+
+it('requires a valid billing period when creating a charge', function (): void {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $student = Student::factory()->create();
+
+    Livewire::test(CreateCharge::class)
+        ->fillForm([
+            'student_id' => $student->getKey(),
+            'amount' => 250,
+        ])
+        ->call('create')
+        ->assertHasFormErrors(['billing_period' => 'required']);
+
+    Livewire::test(CreateCharge::class)
+        ->fillForm([
+            'student_id' => $student->getKey(),
+            'amount' => 250,
+            'billing_period' => '2026-13',
+        ])
+        ->call('create')
+        ->assertHasFormErrors(['billing_period' => 'regex']);
+
+    expect(Charge::query()->count())->toBe(0);
+});
+
+it('does not require a billing period when editing a per-session charge and keeps its type and student unchanged', function (): void {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $student = Student::factory()->create();
+    $anotherStudent = Student::factory()->create();
+    $charge = Charge::query()->create([
+        'student_id' => $student->getKey(),
+        'charge_type' => ChargeType::PerSession,
+        'status' => ChargeStatus::Valid,
+        'amount' => 150,
+    ]);
+
+    Livewire::test(EditCharge::class, ['record' => $charge->getRouteKey()])
+        ->fillForm([
+            'student_id' => $anotherStudent->getKey(),
+            'charge_type' => ChargeType::Monthly->value,
+            'amount' => 175,
+            'billing_period' => null,
+        ])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    Livewire::test(ChargesRelationManager::class, [
+        'ownerRecord' => $student,
+        'pageClass' => EditStudent::class,
+    ])
+        ->callAction(TestAction::make('edit')->table($charge), [
+            'charge_type' => ChargeType::Monthly->value,
+            'amount' => 185,
+            'billing_period' => null,
+        ])
+        ->assertHasNoFormErrors();
+
+    $charge->refresh();
+
+    expect($charge->student_id)->toBe($student->getKey())
+        ->and($charge->charge_type)->toBe(ChargeType::PerSession)
+        ->and($charge->amount)->toBe('185.00')
+        ->and($charge->billing_period)->toBeNull();
 });
 
 it('selects a student by name when creating a payment and shows the name in its table', function (): void {

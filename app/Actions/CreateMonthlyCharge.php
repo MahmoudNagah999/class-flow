@@ -29,6 +29,13 @@ class CreateMonthlyCharge
             throw new InvalidArgumentException('Charge amount must be greater than zero.');
         }
 
+        if (
+            ! is_string($billingPeriod)
+            || preg_match('/\A\d{4}-(0[1-9]|1[0-2])\z/', $billingPeriod) !== 1
+        ) {
+            throw new InvalidArgumentException('Billing period must be in YYYY-MM format with a valid month.');
+        }
+
         return Charge::query()->create([
             'student_id' => $student->getKey(),
             'charge_type' => ChargeType::Monthly,

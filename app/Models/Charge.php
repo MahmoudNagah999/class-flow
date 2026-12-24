@@ -16,6 +16,7 @@ use InvalidArgumentException;
 
 /**
  * @property ChargeStatus $status
+ * @property ChargeType $charge_type
  */
 #[Fillable([
     'student_id',
