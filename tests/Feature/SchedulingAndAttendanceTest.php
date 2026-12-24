@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\CancelEnrollment;
 use App\Actions\CancelSession;
 use App\Actions\GenerateSessions;
 use App\Actions\RecordAttendance;
@@ -8,6 +9,8 @@ use App\Enums\ScheduleRecurrence;
 use App\Enums\ScheduleStatus;
 use App\Enums\SessionType;
 use App\Enums\StudentStatus;
+use App\Filament\Resources\Attendances\Pages\CreateAttendance;
+use App\Filament\Resources\Attendances\Pages\EditAttendance;
 use App\Filament\Resources\Schedules\Pages\CreateSchedule;
 use App\Filament\Resources\Schedules\Pages\EditSchedule;
 use App\Filament\Resources\Schedules\Pages\ListSchedules;
@@ -16,6 +19,7 @@ use App\Filament\Resources\Sessions\Pages\EditSession;
 use App\Filament\Resources\Sessions\Pages\ListSessions;
 use App\Filament\Widgets\DashboardStats;
 use App\Filament\Widgets\TodaySessions;
+use App\Models\Attendance;
 use App\Models\Enrollment;
 use App\Models\Schedule;
 use App\Models\Session;
@@ -26,6 +30,7 @@ use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Testing\TestAction;
 use Filament\Notifications\Notification;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -677,6 +682,7 @@ it('does not generate sessions for an existing invalid schedule', function (): v
 
 it('records attendance per enrollment and session with status chargeability', function (): void {
     $user = User::factory()->create();
+    $this->actingAs($user);
     app(TenantContext::class)->setCurrent($user->tenant);
 
     $group = TeachingGroup::query()->create([
@@ -703,16 +709,144 @@ it('records attendance per enrollment and session with status chargeability', fu
 
     $present = app(RecordAttendance::class)->handle($session, $enrollment, AttendanceStatus::Present);
 
-    expect($present->chargeable)->toBeTrue();
+    expect($present->chargeable)->toBeTrue()
+        ->and($present->marked_by)->toBe($user->getKey());
+
+    $present->forceFill(['marked_by' => null])->saveQuietly();
 
     $late = app(RecordAttendance::class)->handle($session, $enrollment, AttendanceStatus::Late);
 
-    expect($late->chargeable)->toBeTrue();
+    expect($late->chargeable)->toBeTrue()
+        ->and($late->marked_by)->toBe($user->getKey());
 
     $absent = app(RecordAttendance::class)->handle($session, $enrollment, AttendanceStatus::Absent);
 
     expect($absent->chargeable)->toBeFalse()
         ->and(AttendanceStatus::Excused->isChargeable())->toBeFalse();
+});
+
+it('rejects attendance for an inactive enrollment', function (): void {
+    $user = User::factory()->create();
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+    $student = Student::factory()->create();
+    $enrollment = Enrollment::factory()->for($group)->for($student)->create();
+    $session = Session::query()->create([
+        'teaching_group_id' => $group->getKey(),
+        'starts_at' => '2026-12-21 16:00:00',
+        'status' => 'scheduled',
+    ]);
+
+    app(CancelEnrollment::class)->handle($enrollment);
+
+    expect(fn () => Attendance::query()->create([
+        'session_id' => $session->getKey(),
+        'enrollment_id' => $enrollment->getKey(),
+        'status' => AttendanceStatus::Present,
+    ]))->toThrow(AuthorizationException::class);
+});
+
+it('allows editing attendance history after an enrollment is cancelled', function (): void {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+    $student = Student::factory()->create();
+    $enrollment = Enrollment::factory()->for($group)->for($student)->create();
+    $session = Session::query()->create([
+        'teaching_group_id' => $group->getKey(),
+        'starts_at' => '2026-12-21 16:00:00',
+        'status' => 'scheduled',
+    ]);
+    $attendance = app(RecordAttendance::class)->handle($session, $enrollment, AttendanceStatus::Absent);
+
+    app(CancelEnrollment::class)->handle($enrollment);
+
+    Livewire::test(EditAttendance::class, ['record' => $attendance->getRouteKey()])
+        ->fillForm(['status' => AttendanceStatus::Present->value])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($attendance->fresh()->status)->toBe(AttendanceStatus::Present);
+});
+
+it('sets chargeability and the marker when attendance is created through the form', function (): void {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+    $student = Student::factory()->create();
+    $enrollment = Enrollment::factory()->for($group)->for($student)->create();
+    $session = Session::query()->create([
+        'teaching_group_id' => $group->getKey(),
+        'starts_at' => '2026-12-21 16:00:00',
+        'status' => 'scheduled',
+    ]);
+
+    Livewire::test(CreateAttendance::class)
+        ->fillForm([
+            'session_id' => $session->getKey(),
+            'enrollment_id' => $enrollment->getKey(),
+            'status' => AttendanceStatus::Present->value,
+            'recorded_at' => '2026-12-21 16:00:00',
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $attendance = Attendance::query()->sole();
+
+    expect($attendance->chargeable)->toBeTrue()
+        ->and($attendance->marked_by)->toBe($user->getKey());
+});
+
+it('defaults an empty attendance timestamp to now', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-12-24 12:00:00', 'UTC'));
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+    $student = Student::factory()->create();
+    $enrollment = Enrollment::factory()->for($group)->for($student)->create();
+    $session = Session::query()->create([
+        'teaching_group_id' => $group->getKey(),
+        'starts_at' => '2026-12-21 16:00:00',
+        'status' => 'scheduled',
+    ]);
+
+    Livewire::test(CreateAttendance::class)
+        ->fillForm([
+            'session_id' => $session->getKey(),
+            'enrollment_id' => $enrollment->getKey(),
+            'status' => AttendanceStatus::Absent->value,
+            'recorded_at' => null,
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    expect(Attendance::query()->sole()->recorded_at)->toEqual(now());
+
+    $this->travelBack();
+});
+
+it('rejects attendance that references another tenant', function (): void {
+    $user = User::factory()->create();
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+    $student = Student::factory()->create();
+    $enrollment = Enrollment::factory()->for($group)->for($student)->create();
+    $session = Session::query()->create([
+        'teaching_group_id' => $group->getKey(),
+        'starts_at' => '2026-12-21 16:00:00',
+        'status' => 'scheduled',
+    ]);
+    $otherUser = User::factory()->create();
+    app(TenantContext::class)->setCurrent($otherUser->tenant);
+
+    expect(fn () => Attendance::query()->create([
+        'session_id' => $session->getKey(),
+        'enrollment_id' => $enrollment->getKey(),
+        'status' => AttendanceStatus::Present,
+    ]))->toThrow(AuthorizationException::class);
 });
 
 it('cancels a session', function (): void {

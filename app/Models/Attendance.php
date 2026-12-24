@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\AttendanceStatus;
+use App\Enums\EnrollmentStatus;
 use App\Models\Concerns\BelongsToTenant;
 use App\Tenancy\TenantContext;
 use Database\Factories\AttendanceFactory;
@@ -12,6 +13,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property AttendanceStatus $status
+ */
 #[Fillable([
     'session_id',
     'enrollment_id',
@@ -41,6 +45,22 @@ class Attendance extends Model
             ) {
                 throw new AuthorizationException('Attendance must use a session and enrollment from the same teaching group and tenant.');
             }
+
+            if (! $attendance->exists && $enrollment->status !== EnrollmentStatus::Active) {
+                throw new AuthorizationException('Attendance can only be recorded for an active enrollment.');
+            }
+
+            if (! $attendance->exists || $attendance->isDirty('status')) {
+                if (($userId = auth()->id()) !== null) {
+                    $attendance->marked_by = $userId;
+                }
+            }
+
+            $attendance->chargeable = $attendance->status->isChargeable();
+
+            if (blank($attendance->getAttributes()['recorded_at'] ?? null)) {
+                $attendance->recorded_at = now();
+            }
         });
     }
 
@@ -61,5 +81,10 @@ class Attendance extends Model
     public function enrollment(): BelongsTo
     {
         return $this->belongsTo(Enrollment::class);
+    }
+
+    public function markedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'marked_by');
     }
 }
