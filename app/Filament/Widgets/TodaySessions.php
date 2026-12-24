@@ -3,11 +3,13 @@
 namespace App\Filament\Widgets;
 
 use App\Models\Session;
+use App\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Carbon;
 
 class TodaySessions extends TableWidget
 {
@@ -18,16 +20,29 @@ class TodaySessions extends TableWidget
 
     public function table(Table $table): Table
     {
+        $timezone = app(TenantContext::class)->timezone();
+        $today = CarbonImmutable::now($timezone)->startOfDay();
+
         return $table
             ->query(fn (): Builder => Session::query()
                 ->with('teachingGroup')
-                ->whereDate('starts_at', Carbon::today())
+                ->where('starts_at', '>=', $today->utc())
+                ->where('starts_at', '<', $today->addDay()->utc())
                 ->where('status', '!=', 'cancelled')
                 ->orderBy('starts_at'))
             ->columns([
                 TextColumn::make('starts_at')
                     ->label(__('dashboard.time'))
                     ->dateTime()
+                    ->formatStateUsing(function (TextColumn $column, CarbonInterface|string|null $state) use ($timezone): ?string {
+                        if ($state === null) {
+                            return null;
+                        }
+
+                        return CarbonImmutable::parse($state)
+                            ->setTimezone($timezone)
+                            ->translatedFormat($column->getTable()->getDefaultDateTimeDisplayFormat());
+                    })
                     ->sortable(),
                 TextColumn::make('teachingGroup.name')
                     ->label(__('dashboard.teaching_group'))

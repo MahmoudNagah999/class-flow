@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Schedules\Tables;
 
+use App\Filament\Resources\Schedules\Actions\GenerateSessionsAction;
 use App\Models\Schedule;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -53,6 +54,7 @@ class SchedulesTable
                 //
             ])
             ->recordActions([
+                GenerateSessionsAction::make(),
                 EditAction::make(),
             ])
             ->toolbarActions([

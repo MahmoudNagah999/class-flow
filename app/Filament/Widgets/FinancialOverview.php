@@ -4,8 +4,9 @@ namespace App\Filament\Widgets;
 
 use App\Models\Charge;
 use App\Models\Payment;
+use App\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
 use Filament\Widgets\ChartWidget;
-use Illuminate\Support\Carbon;
 
 class FinancialOverview extends ChartWidget
 {
@@ -21,17 +22,23 @@ class FinancialOverview extends ChartWidget
         $labels = [];
         $charges = [];
         $payments = [];
+        $timezone = app(TenantContext::class)->timezone();
+        $today = CarbonImmutable::now($timezone)->startOfDay();
 
         for ($daysAgo = 6; $daysAgo >= 0; $daysAgo--) {
-            $date = Carbon::today()->subDays($daysAgo);
+            $date = $today->subDays($daysAgo);
+            $startUtc = $date->utc();
+            $endUtc = $date->addDay()->utc();
             $labels[] = $date->translatedFormat('D');
 
             $charges[] = (float) Charge::query()
-                ->whereDate('created_at', $date)
+                ->where('created_at', '>=', $startUtc)
+                ->where('created_at', '<', $endUtc)
                 ->where('status', 'valid')
                 ->sum('amount');
             $payments[] = (float) Payment::query()
-                ->whereDate('received_at', $date)
+                ->where('received_at', '>=', $startUtc)
+                ->where('received_at', '<', $endUtc)
                 ->where('status', 'valid')
                 ->sum('amount');
         }

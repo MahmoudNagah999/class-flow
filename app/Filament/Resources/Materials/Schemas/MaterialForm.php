@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Materials\Schemas;
 
 use App\Enums\MaterialType;
+use App\Models\Session;
 use App\Tenancy\TenantContext;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
@@ -69,6 +70,9 @@ class MaterialForm
                             app(TenantContext::class)->current()?->getKey(),
                         ),
                     )
+                    ->getOptionLabelFromRecordUsing(fn (Session $record): string => $record->starts_at
+                        ->timezone(app(TenantContext::class)->timezone())
+                        ->format('M j, Y g:i A'))
                     ->preload(),
                 Select::make('sessions')
                     ->label('Sessions')

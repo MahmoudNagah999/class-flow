@@ -9,8 +9,12 @@ use App\Enums\ScheduleStatus;
 use App\Enums\SessionType;
 use App\Enums\StudentStatus;
 use App\Filament\Resources\Schedules\Pages\CreateSchedule;
+use App\Filament\Resources\Schedules\Pages\EditSchedule;
 use App\Filament\Resources\Schedules\Pages\ListSchedules;
 use App\Filament\Resources\Sessions\Pages\CreateSession;
+use App\Filament\Resources\Sessions\Pages\ListSessions;
+use App\Filament\Widgets\DashboardStats;
+use App\Filament\Widgets\TodaySessions;
 use App\Models\Enrollment;
 use App\Models\Schedule;
 use App\Models\Session;
@@ -19,6 +23,8 @@ use App\Models\TeachingGroup;
 use App\Models\User;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
+use Filament\Actions\Testing\TestAction;
+use Filament\Notifications\Notification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -49,12 +55,139 @@ it('generates recurring sessions for a teaching group', function (): void {
 
     $sessions = app(GenerateSessions::class)->handle(
         $schedule,
-        CarbonImmutable::parse('2026-12-31'),
+        through: CarbonImmutable::parse('2026-12-31'),
     );
 
     expect($sessions)->toHaveCount(2)
         ->and($sessions->first()->type)->toBe(SessionType::Regular)
         ->and($schedule->sessions()->count())->toBe(2);
+});
+
+it('generates sessions only inside the requested date range', function (): void {
+    $user = User::factory()->create();
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+    $schedule = Schedule::factory()->for($group)->create([
+        'weekdays' => [1],
+        'starts_on' => '2026-12-21',
+        'ends_on' => '2027-01-31',
+    ]);
+
+    $sessions = app(GenerateSessions::class)->handle(
+        $schedule,
+        CarbonImmutable::parse('2026-12-23'),
+        CarbonImmutable::parse('2027-01-05'),
+    );
+
+    expect($sessions)->toHaveCount(2)
+        ->and($sessions->pluck('starts_at')->map(fn ($startsAt): string => $startsAt->toDateString())->all())
+        ->toBe(['2026-12-28', '2027-01-04']);
+});
+
+it('clamps a requested date range to the schedule effective dates', function (): void {
+    $user = User::factory()->create();
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+    $schedule = Schedule::factory()->for($group)->create([
+        'weekdays' => [1],
+        'starts_on' => '2026-12-21',
+        'ends_on' => '2026-12-31',
+    ]);
+
+    $sessions = app(GenerateSessions::class)->handle(
+        $schedule,
+        CarbonImmutable::parse('2026-12-01'),
+        CarbonImmutable::parse('2027-01-05'),
+    );
+
+    expect($sessions->pluck('starts_at')->map(fn ($startsAt): string => $startsAt->toDateString())->all())
+        ->toBe(['2026-12-21', '2026-12-28']);
+});
+
+it('does not create duplicate sessions when generation is repeated', function (): void {
+    $user = User::factory()->create();
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+    $schedule = Schedule::factory()->for($group)->create([
+        'weekdays' => [1],
+        'starts_on' => '2026-12-21',
+        'ends_on' => '2026-12-31',
+    ]);
+    $from = CarbonImmutable::parse('2026-12-21');
+    $through = CarbonImmutable::parse('2026-12-31');
+
+    $firstRun = app(GenerateSessions::class)->handle($schedule, $from, $through);
+    $secondRun = app(GenerateSessions::class)->handle($schedule, $from, $through);
+
+    expect($firstRun->filter(fn (Session $session): bool => $session->wasRecentlyCreated))->toHaveCount(2)
+        ->and($secondRun->filter(fn (Session $session): bool => $session->wasRecentlyCreated))->toBeEmpty()
+        ->and($schedule->sessions()->count())->toBe(2);
+});
+
+it('rejects a requested through date before the from date', function (): void {
+    $user = User::factory()->create();
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+    $schedule = Schedule::factory()->for($group)->create([
+        'weekdays' => [1],
+        'starts_on' => '2026-12-21',
+        'ends_on' => '2026-12-31',
+    ]);
+
+    expect(fn () => app(GenerateSessions::class)->handle(
+        $schedule,
+        CarbonImmutable::parse('2026-12-28'),
+        CarbonImmutable::parse('2026-12-21'),
+    ))->toThrow(ValidationException::class, 'The end date must be on or after the start date.');
+
+    expect($schedule->sessions()->count())->toBe(0);
+});
+
+it('rejects a requested through date before the default start date', function (): void {
+    $user = User::factory()->create();
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+    $schedule = Schedule::factory()->for($group)->create([
+        'weekdays' => [1],
+        'starts_on' => '2026-12-21',
+        'ends_on' => '2026-12-31',
+    ]);
+
+    expect(fn () => app(GenerateSessions::class)->handle(
+        $schedule,
+        through: CarbonImmutable::parse('2026-12-20'),
+    ))->toThrow(ValidationException::class, 'The end date must be on or after the start date.');
+});
+
+it('stores Cairo-local schedule times as UTC on both sides of the DST change', function (): void {
+    $user = User::factory()->create();
+    $user->tenant->update(['timezone' => 'Africa/Cairo']);
+    app(TenantContext::class)->setCurrent($user->tenant->fresh());
+    $group = TeachingGroup::factory()->create();
+    $schedule = Schedule::factory()->for($group)->create([
+        'recurrence' => ScheduleRecurrence::Daily,
+        'weekdays' => null,
+        'starts_on' => '2026-04-23',
+        'ends_on' => '2026-04-25',
+        'start_time' => '16:00',
+        'end_time' => '17:00',
+    ]);
+
+    app(GenerateSessions::class)->handle(
+        $schedule,
+        CarbonImmutable::parse('2026-04-23'),
+        CarbonImmutable::parse('2026-04-25'),
+    );
+
+    expect(DB::table('class_sessions')
+        ->where('schedule_id', $schedule->getKey())
+        ->orderBy('starts_at')
+        ->pluck('starts_at')
+        ->all())->toBe([
+            '2026-04-23 14:00:00',
+            '2026-04-24 13:00:00',
+            '2026-04-25 13:00:00',
+        ]);
 });
 
 it('preserves existing session times when a schedule time changes', function (): void {
@@ -70,16 +203,16 @@ it('preserves existing session times when a schedule time changes', function ():
     ]);
 
     $session = app(GenerateSessions::class)
-        ->handle($schedule, CarbonImmutable::parse('2026-12-21'))
+        ->handle($schedule, through: CarbonImmutable::parse('2026-12-21'))
         ->firstOrFail();
     $schedule->update([
         'start_time' => '18:00',
         'end_time' => '19:00',
     ]);
-    app(GenerateSessions::class)->handle($schedule, CarbonImmutable::parse('2026-12-21'));
+    app(GenerateSessions::class)->handle($schedule, through: CarbonImmutable::parse('2026-12-21'));
 
-    expect($session->fresh()->starts_at->toDateTimeString())->toBe('2026-12-21 16:00:00')
-        ->and($session->fresh()->ends_at->toDateTimeString())->toBe('2026-12-21 17:00:00');
+    expect($session->fresh()->starts_at->toDateTimeString())->toBe('2026-12-21 14:00:00')
+        ->and($session->fresh()->ends_at->toDateTimeString())->toBe('2026-12-21 15:00:00');
 });
 
 it('preserves existing sessions when a schedule weekday changes', function (): void {
@@ -93,12 +226,12 @@ it('preserves existing sessions when a schedule weekday changes', function (): v
     ]);
 
     $session = app(GenerateSessions::class)
-        ->handle($schedule, CarbonImmutable::parse('2026-12-21'))
+        ->handle($schedule, through: CarbonImmutable::parse('2026-12-21'))
         ->firstOrFail();
     $schedule->update(['weekdays' => [3]]);
-    app(GenerateSessions::class)->handle($schedule, CarbonImmutable::parse('2026-12-23'));
+    app(GenerateSessions::class)->handle($schedule, through: CarbonImmutable::parse('2026-12-23'));
 
-    expect($session->fresh()->starts_at->toDateTimeString())->toBe('2026-12-21 16:00:00');
+    expect($session->fresh()->starts_at->toDateTimeString())->toBe('2026-12-21 14:00:00');
 });
 
 it('preserves existing sessions when a schedule teaching group changes', function (): void {
@@ -383,6 +516,126 @@ it('shows weekdays and effective times in the schedules table', function (): voi
         ->assertSeeText('2026-12-31');
 });
 
+it('generates sessions from the schedule table and edit page without crossing tenants', function (): void {
+    $user = User::factory()->create();
+    $otherUser = User::factory()->create();
+    $this->actingAs($user);
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+    $schedule = Schedule::factory()->for($group)->create([
+        'weekdays' => [1],
+        'starts_on' => '2026-12-21',
+        'ends_on' => '2026-12-31',
+    ]);
+
+    app(TenantContext::class)->setCurrent($otherUser->tenant);
+    $otherGroup = TeachingGroup::factory()->create();
+    $otherSchedule = Schedule::factory()->for($otherGroup)->create([
+        'weekdays' => [1],
+        'starts_on' => '2026-12-21',
+        'ends_on' => '2026-12-31',
+    ]);
+
+    app(TenantContext::class)->setCurrent($user->tenant);
+
+    Livewire::test(ListSchedules::class)
+        ->assertCanSeeTableRecords([$schedule])
+        ->assertCanNotSeeTableRecords([$otherSchedule])
+        ->callAction(TestAction::make('generateSessions')->table($schedule), [
+            'from' => '2026-12-21',
+            'through' => '2026-12-31',
+        ])
+        ->assertHasNoFormErrors()
+        ->assertNotified(Notification::make()
+            ->title('Session generation complete')
+            ->body('Created 2 new sessions.')
+            ->success());
+
+    expect($schedule->sessions()->count())->toBe(2);
+
+    Livewire::test(EditSchedule::class, ['record' => $schedule->getRouteKey()])
+        ->callAction(TestAction::make('generateSessions'), [
+            'from' => '2026-12-21',
+            'through' => '2026-12-31',
+        ])
+        ->assertHasNoFormErrors()
+        ->assertNotified(Notification::make()
+            ->title('Session generation complete')
+            ->body('Created 0 new sessions.')
+            ->success());
+
+    app(TenantContext::class)->setCurrent($otherUser->tenant);
+
+    expect($otherSchedule->sessions()->count())->toBe(0);
+});
+
+it('disables session generation for inactive schedules', function (): void {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+    $schedule = Schedule::factory()->for($group)->create([
+        'status' => ScheduleStatus::Cancelled,
+    ]);
+
+    Livewire::test(ListSchedules::class)
+        ->assertTableActionDisabled('generateSessions', $schedule);
+});
+
+it('displays and stores session times in the tenant timezone', function (): void {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+
+    Livewire::test(CreateSession::class)
+        ->fillForm([
+            'teaching_group_id' => $group->getKey(),
+            'type' => SessionType::Regular->value,
+            'starts_at' => '2026-12-21 16:00:00',
+            'ends_at' => '2026-12-21 17:00:00',
+            'status' => 'scheduled',
+        ])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    $session = Session::query()->firstOrFail();
+
+    expect(DB::table('class_sessions')->where('id', $session->getKey())->value('starts_at'))
+        ->toBe('2026-12-21 14:00:00');
+
+    Livewire::test(ListSessions::class)
+        ->assertCanSeeTableRecords([$session])
+        ->assertSeeText('16:00:00');
+});
+
+it('uses the tenant day for dashboard session ranges', function (): void {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $this->travelTo(CarbonImmutable::parse('2026-12-22 00:30:00'));
+    $group = TeachingGroup::factory()->create();
+    $todaySession = Session::query()->create([
+        'teaching_group_id' => $group->getKey(),
+        'starts_at' => '2026-12-21 22:30:00',
+    ]);
+    $previousDaySession = Session::query()->create([
+        'teaching_group_id' => $group->getKey(),
+        'starts_at' => '2026-12-21 21:59:59',
+    ]);
+
+    Livewire::test(TodaySessions::class)
+        ->assertCanSeeTableRecords([$todaySession])
+        ->assertCanNotSeeTableRecords([$previousDaySession])
+        ->assertSeeText('00:30:00');
+
+    Livewire::test(DashboardStats::class)
+        ->assertSeeText(__('dashboard.today_sessions'))
+        ->assertSeeText('1');
+
+    $this->travelBack();
+});
+
 it('does not generate sessions for an existing invalid schedule', function (): void {
     $user = User::factory()->create();
     app(TenantContext::class)->setCurrent($user->tenant);
@@ -404,10 +657,20 @@ it('does not generate sessions for an existing invalid schedule', function (): v
     ]);
     $schedule = Schedule::query()->findOrFail($scheduleId);
 
-    $sessions = app(GenerateSessions::class)->handle($schedule, CarbonImmutable::parse('2026-12-31'));
+    $sessions = app(GenerateSessions::class)->handle(
+        $schedule,
+        through: CarbonImmutable::parse('2026-12-31'),
+    );
 
     expect($sessions)->toBeEmpty()
         ->and($schedule->sessions()->count())->toBe(0);
+
+    Livewire::test(ListSchedules::class)
+        ->callAction(TestAction::make('generateSessions')->table($schedule))
+        ->assertNotified(Notification::make()
+            ->title('Sessions not generated')
+            ->body('This schedule is invalid: The end time must be after the start time.')
+            ->danger());
 });
 
 it('records attendance per enrollment and session with status chargeability', function (): void {

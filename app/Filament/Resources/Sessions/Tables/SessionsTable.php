@@ -3,6 +3,9 @@
 namespace App\Filament\Resources\Sessions\Tables;
 
 use App\Enums\SessionType;
+use App\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -21,9 +24,27 @@ class SessionsTable
                     ->searchable(),
                 TextColumn::make('starts_at')
                     ->dateTime()
+                    ->formatStateUsing(function (TextColumn $column, CarbonInterface|string|null $state): ?string {
+                        if ($state === null) {
+                            return null;
+                        }
+
+                        return CarbonImmutable::parse($state)
+                            ->setTimezone(app(TenantContext::class)->timezone())
+                            ->translatedFormat($column->getTable()->getDefaultDateTimeDisplayFormat());
+                    })
                     ->sortable(),
                 TextColumn::make('ends_at')
                     ->dateTime()
+                    ->formatStateUsing(function (TextColumn $column, CarbonInterface|string|null $state): ?string {
+                        if ($state === null) {
+                            return null;
+                        }
+
+                        return CarbonImmutable::parse($state)
+                            ->setTimezone(app(TenantContext::class)->timezone())
+                            ->translatedFormat($column->getTable()->getDefaultDateTimeDisplayFormat());
+                    })
                     ->sortable(),
                 TextColumn::make('type')
                     ->badge()

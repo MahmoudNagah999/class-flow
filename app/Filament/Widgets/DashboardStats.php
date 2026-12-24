@@ -8,9 +8,10 @@ use App\Models\Enrollment;
 use App\Models\Payment;
 use App\Models\Session;
 use App\Models\Student;
+use App\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
-use Illuminate\Support\Carbon;
 
 class DashboardStats extends StatsOverviewWidget
 {
@@ -29,8 +30,11 @@ class DashboardStats extends StatsOverviewWidget
             ->where('status', 'active')
             ->count();
 
+        $timezone = app(TenantContext::class)->timezone();
+        $today = CarbonImmutable::now($timezone)->startOfDay();
         $todaySessions = Session::query()
-            ->whereDate('starts_at', Carbon::today())
+            ->where('starts_at', '>=', $today->utc())
+            ->where('starts_at', '<', $today->addDay()->utc())
             ->where('status', '!=', 'cancelled')
             ->count();
 

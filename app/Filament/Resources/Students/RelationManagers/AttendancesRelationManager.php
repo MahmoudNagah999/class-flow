@@ -5,6 +5,9 @@ namespace App\Filament\Resources\Students\RelationManagers;
 use App\Enums\AttendanceStatus;
 use App\Models\Session;
 use App\Models\TeachingGroup;
+use App\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -22,10 +25,28 @@ class AttendancesRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('session.starts_at')
                     ->label('Session date')
-                    ->date(),
+                    ->date()
+                    ->formatStateUsing(function (TextColumn $column, CarbonInterface|string|null $state): ?string {
+                        if ($state === null) {
+                            return null;
+                        }
+
+                        return CarbonImmutable::parse($state)
+                            ->setTimezone(app(TenantContext::class)->timezone())
+                            ->translatedFormat($column->getTable()->getDefaultDateDisplayFormat());
+                    }),
                 TextColumn::make('session.starts_at')
                     ->label('Start time')
-                    ->time(),
+                    ->time()
+                    ->formatStateUsing(function (TextColumn $column, CarbonInterface|string|null $state): ?string {
+                        if ($state === null) {
+                            return null;
+                        }
+
+                        return CarbonImmutable::parse($state)
+                            ->setTimezone(app(TenantContext::class)->timezone())
+                            ->translatedFormat($column->getTable()->getDefaultTimeDisplayFormat());
+                    }),
                 TextColumn::make('session.teachingGroup.name')
                     ->label('Teaching group'),
                 TextColumn::make('status')

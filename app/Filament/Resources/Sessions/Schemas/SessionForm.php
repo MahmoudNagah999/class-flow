@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Sessions\Schemas;
 use App\Enums\SessionType;
 use App\Models\Schedule;
 use App\Models\Session;
+use App\Tenancy\TenantContext;
 use Closure;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
@@ -66,13 +67,17 @@ class SessionForm
                     )
                     ->getOptionLabelFromRecordUsing(fn (Session $record): string => sprintf(
                         'Session - %s',
-                        $record->starts_at->format('M j, Y g:i A'),
+                        $record->starts_at
+                            ->timezone(app(TenantContext::class)->timezone())
+                            ->format('M j, Y g:i A'),
                     ))
                     ->visible(fn (Get $get): bool => $get('type') === SessionType::Makeup->value),
                 DateTimePicker::make('starts_at')
+                    ->timezone(fn (): ?string => app(TenantContext::class)->current()?->timezone)
                     ->seconds(false)
                     ->required(),
                 DateTimePicker::make('ends_at')
+                    ->timezone(fn (): ?string => app(TenantContext::class)->current()?->timezone)
                     ->seconds(false)
                     ->rules([self::sessionValidationRule('ends_at')]),
                 Select::make('status')

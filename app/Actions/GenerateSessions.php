@@ -10,46 +10,86 @@ use App\Models\Schedule;
 use App\Models\Session;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 
 class GenerateSessions
 {
-    public function handle(Schedule $schedule, ?CarbonImmutable $through = null): Collection
-    {
+    public function handle(
+        Schedule $schedule,
+        ?CarbonImmutable $from = null,
+        ?CarbonImmutable $through = null,
+    ): Collection {
+        $timezone = $schedule->tenant->timezone;
+        $fromDate = $from?->toDateString() ?? $schedule->starts_on->toDateString();
+        $throughDate = $through?->toDateString()
+            ?? $schedule->ends_on?->toDateString()
+            ?? CarbonImmutable::now($timezone)->addDays(84)->toDateString();
+
+        if ($throughDate < $fromDate) {
+            throw ValidationException::withMessages([
+                'through' => 'The end date must be on or after the start date.',
+            ]);
+        }
+
         if ($schedule->status !== ScheduleStatus::Active || $schedule->validationErrors() !== []) {
             return collect();
         }
 
-        $rangeEnd = $through
-            ?? ($schedule->ends_on?->toImmutable() ?? CarbonImmutable::now()->addDays(84));
+        $effectiveStart = CarbonImmutable::parse($schedule->starts_on->toDateString(), $timezone)
+            ->startOfDay();
+        $effectiveStartDate = CarbonImmutable::parse($schedule->starts_on->toDateString(), 'UTC')
+            ->startOfDay();
+        $rangeStart = CarbonImmutable::parse($fromDate, $timezone)->startOfDay();
 
-        if ($schedule->ends_on !== null && $schedule->ends_on->toImmutable()->lt($rangeEnd)) {
-            $rangeEnd = $schedule->ends_on->toImmutable();
+        if ($rangeStart->lt($effectiveStart)) {
+            $rangeStart = $effectiveStart;
         }
 
-        $date = $schedule->starts_on->toImmutable();
+        $rangeEnd = CarbonImmutable::parse($throughDate, $timezone)->startOfDay();
+        if ($schedule->ends_on !== null) {
+            $effectiveEnd = CarbonImmutable::parse($schedule->ends_on->toDateString(), $timezone)
+                ->startOfDay();
+
+            if ($effectiveEnd->lt($rangeEnd)) {
+                $rangeEnd = $effectiveEnd;
+            }
+        }
+
+        if ($rangeEnd->lt($rangeStart)) {
+            return collect();
+        }
+
+        $rangeStartDate = CarbonImmutable::parse($rangeStart->toDateString(), 'UTC')->startOfDay();
+        $rangeEndDate = CarbonImmutable::parse($rangeEnd->toDateString(), 'UTC')->startOfDay();
+        $date = $rangeStartDate;
         $weekdays = collect($schedule->weekdays ?? [])
             ->map(fn (mixed $day): int => is_numeric($day) ? (int) $day : 0)
             ->filter(fn (int $day): bool => $day >= 0 && $day <= 6);
 
         $created = collect();
 
-        while ($date->lte($rangeEnd)) {
-            $weekIndex = (int) floor($schedule->starts_on->diffInDays($date, false) / 7);
+        while ($date->lte($rangeEndDate)) {
+            $daysSinceEffectiveStart = $effectiveStartDate->diffInDays($date, false);
+            $weekIndex = (int) floor($daysSinceEffectiveStart / 7);
 
             $matchesRecurrence = match ($schedule->recurrence) {
-                ScheduleRecurrence::Daily => (int) $schedule->starts_on->diffInDays($date, false) % max(1, $schedule->interval) === 0,
+                ScheduleRecurrence::Daily => (int) $daysSinceEffectiveStart % max(1, $schedule->interval) === 0,
                 ScheduleRecurrence::Weekly => $weekIndex % max(1, $schedule->interval) === 0
                     && $weekdays->contains((int) $date->dayOfWeek),
             };
 
             if ($matchesRecurrence) {
-                [$hour, $minute] = array_pad(explode(':', $schedule->start_time), 2, '0');
-                $startsAt = $date->setTime((int) $hour, (int) $minute);
+                $startsAt = CarbonImmutable::parse(
+                    $date->toDateString().' '.$schedule->start_time,
+                    $timezone,
+                )->utc();
 
                 $endsAt = null;
                 if ($schedule->end_time !== null) {
-                    [$endHour, $endMinute] = array_pad(explode(':', $schedule->end_time), 2, '0');
-                    $endsAt = $date->setTime((int) $endHour, (int) $endMinute);
+                    $endsAt = CarbonImmutable::parse(
+                        $date->toDateString().' '.$schedule->end_time,
+                        $timezone,
+                    )->utc();
                 }
 
                 $session = Session::query()->firstOrCreate(
@@ -74,13 +114,19 @@ class GenerateSessions
         return $created;
     }
 
-    public function execute(Schedule $schedule, ?CarbonImmutable $through = null): Collection
-    {
-        return $this->handle($schedule, $through);
+    public function execute(
+        Schedule $schedule,
+        ?CarbonImmutable $from = null,
+        ?CarbonImmutable $through = null,
+    ): Collection {
+        return $this->handle($schedule, $from, $through);
     }
 
-    public function __invoke(Schedule $schedule, ?CarbonImmutable $through = null): Collection
-    {
-        return $this->handle($schedule, $through);
+    public function __invoke(
+        Schedule $schedule,
+        ?CarbonImmutable $from = null,
+        ?CarbonImmutable $through = null,
+    ): Collection {
+        return $this->handle($schedule, $from, $through);
     }
 }

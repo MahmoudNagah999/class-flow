@@ -13,6 +13,17 @@ class TenantContext
         return $this->currentTenant;
     }
 
+    public function timezone(): string
+    {
+        $tenant = $this->currentTenant;
+
+        if ($tenant === null) {
+            return (string) config('app.timezone');
+        }
+
+        return $tenant->timezone;
+    }
+
     public function setCurrent(Tenant $tenant): void
     {
         $this->currentTenant = $tenant;

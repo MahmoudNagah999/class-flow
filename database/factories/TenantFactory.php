@@ -19,6 +19,7 @@ class TenantFactory extends Factory
     {
         return [
             'name' => fake()->company().' Workspace',
+            'timezone' => 'Africa/Cairo',
         ];
     }
 }

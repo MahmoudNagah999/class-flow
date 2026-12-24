@@ -4,8 +4,9 @@ namespace App\Filament\Widgets;
 
 use App\Enums\AttendanceStatus;
 use App\Models\Attendance;
+use App\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
 use Filament\Widgets\ChartWidget;
-use Illuminate\Support\Carbon;
 
 class AttendanceOverview extends ChartWidget
 {
@@ -22,21 +23,28 @@ class AttendanceOverview extends ChartWidget
         $present = [];
         $late = [];
         $absent = [];
+        $timezone = app(TenantContext::class)->timezone();
+        $today = CarbonImmutable::now($timezone)->startOfDay();
 
         for ($daysAgo = 6; $daysAgo >= 0; $daysAgo--) {
-            $date = Carbon::today()->subDays($daysAgo);
+            $date = $today->subDays($daysAgo);
+            $startUtc = $date->utc();
+            $endUtc = $date->addDay()->utc();
             $labels[] = $date->translatedFormat('D');
 
             $present[] = Attendance::query()
-                ->whereDate('recorded_at', $date)
+                ->where('recorded_at', '>=', $startUtc)
+                ->where('recorded_at', '<', $endUtc)
                 ->where('status', AttendanceStatus::Present->value)
                 ->count();
             $late[] = Attendance::query()
-                ->whereDate('recorded_at', $date)
+                ->where('recorded_at', '>=', $startUtc)
+                ->where('recorded_at', '<', $endUtc)
                 ->where('status', AttendanceStatus::Late->value)
                 ->count();
             $absent[] = Attendance::query()
-                ->whereDate('recorded_at', $date)
+                ->where('recorded_at', '>=', $startUtc)
+                ->where('recorded_at', '<', $endUtc)
                 ->where('status', AttendanceStatus::Absent->value)
                 ->count();
         }
