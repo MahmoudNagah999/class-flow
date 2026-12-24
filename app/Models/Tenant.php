@@ -8,12 +8,26 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable(['name', 'timezone'])]
 class Tenant extends Model
 {
     /** @use HasFactory<TenantFactory> */
     use HasFactory;
+
+    protected static function booted(): void
+    {
+        static::created(function (Tenant $tenant): void {
+            Subscription::query()->firstOrCreate(
+                ['tenant_id' => $tenant->getKey()],
+                [
+                    'starts_at' => now(),
+                    'ends_at' => now()->addDays(7),
+                ],
+            );
+        });
+    }
 
     /**
      * @return BelongsToMany<User, $this, TenantUser>
@@ -47,5 +61,13 @@ class Tenant extends Model
     public function grades(): HasMany
     {
         return $this->hasMany(Grade::class);
+    }
+
+    /**
+     * @return HasOne<Subscription, $this>
+     */
+    public function subscription(): HasOne
+    {
+        return $this->hasOne(Subscription::class);
     }
 }
