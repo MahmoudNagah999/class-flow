@@ -33,7 +33,6 @@ use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
 
-
 it('generates recurring sessions for a teaching group', function (): void {
     $user = User::factory()->create();
     app(TenantContext::class)->setCurrent($user->tenant);
