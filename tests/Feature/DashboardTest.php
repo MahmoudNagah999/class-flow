@@ -35,7 +35,7 @@ it('shows tenant-scoped active student metrics', function (): void {
     app(TenantContext::class)->setCurrent($user->tenant);
 
     $this->actingAs($user)
-        ->get('/admin')
+        ->get('/app')
         ->assertOk()
         ->assertSee('EN')
         ->assertSee('AR');

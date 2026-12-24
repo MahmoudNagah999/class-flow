@@ -1,7 +1,7 @@
 # Project Structure
 
-ClassFlow follows a conventional Laravel application layout. Filament is the admin UI only;
-business logic lives outside Filament classes.
+ClassFlow follows a conventional Laravel application layout. Filament provides the UI panels
+only; business logic lives outside Filament classes.
 
 ## Folder structure
 
@@ -9,7 +9,7 @@ business logic lives outside Filament classes.
 app/
 ├── Actions/          (Students, Scheduling, Finance, created when needed)
 ├── Enums/
-├── Filament/         (Resources, Pages, Widgets)
+├── Filament/         (App and Platform resources, pages, widgets)
 ├── Http/             (Controllers, Middleware, Requests)
 ├── Models/
 ├── Policies/
@@ -27,14 +27,14 @@ an empty `app/Actions` directory is not committed until the first action exists.
   called from Filament, HTTP controllers, jobs, or tests.
 - `app/Enums` — native PHP enums for domain states (for example attendance status or payment
   status).
-- `app/Filament` — Filament resources, pages, and widgets. This layer only renders forms and
-  tables, validates input shape, and delegates to actions or services. It must not contain
-  business rules.
+- `app/Filament` — Filament resources, pages, and widgets for the teacher (`App`) and
+  platform (`Platform`) panels. This layer only renders forms and tables, validates input
+  shape, and delegates to actions or services. It must not contain business rules.
 - `app/Http` — controllers, middleware, and form requests for non-Filament endpoints.
 - `app/Models` — Eloquent models, relationships, casts, scopes, and small accessors.
 - `app/Policies` — authorization rules for models.
 - `app/Providers` — framework and application service providers, including
-  `App\Providers\Filament\AdminPanelProvider`.
+  `App\Providers\Filament\AppPanelProvider` and `App\Providers\Filament\PlatformPanelProvider`.
 - `app/Support/Tenancy` — tenancy infrastructure (resolving the current tenant, scoping
   queries, tenant-aware helpers) when multi-tenancy is implemented.
 

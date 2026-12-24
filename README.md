@@ -4,13 +4,13 @@ ClassFlow is a multi-tenant SaaS for independent teachers. It will cover student
 schedules, attendance, and payments.
 
 This repository contains the Laravel application foundation only: environment configuration,
-the Filament admin panel shell, and the testing / static analysis / code style toolchain.
+the Filament application panels, and the testing / static analysis / code style toolchain.
 
 ## Stack
 
 - PHP 8.4 (Laravel 13 requires PHP 8.3+)
 - Laravel 13
-- Filament 5 (admin panel at `/admin`)
+- Filament 5 (teacher panel at `/app`, platform panel at `/platform`)
 - MySQL 8
 - Pest 5 (tests)
 - Larastan 3 / PHPStan 2, level 5 (static analysis)
@@ -21,7 +21,7 @@ the Filament admin panel shell, and the testing / static analysis / code style t
 - PHP 8.3 or newer with the `pdo_mysql`, `mbstring`, `openssl`, `tokenizer`, and `ctype` extensions
 - Composer 2
 - MySQL 8 (Laravel Herd's MySQL service works on Windows)
-- Node.js 20+ (only needed for Vite assets; not required for the admin panel or tests)
+- Node.js 20+ (only needed for Vite assets; not required for the panels or tests)
 
 ## Local setup
 
@@ -64,7 +64,9 @@ the Filament admin panel shell, and the testing / static analysis / code style t
    php artisan migrate
    ```
 
-6. Create an admin user for the Filament panel:
+6. Create accounts for the Filament panels:
+
+   Teacher panel (`/app`):
 
    ```powershell
    php artisan make:filament-user
@@ -72,11 +74,21 @@ the Filament admin panel shell, and the testing / static analysis / code style t
 
    The command asks for a name, a unique e-mail address, and a password of at least
    8 characters. A workspace is created automatically for the account. Use it to sign in
-   at `/admin`.
+   at `/app`.
+
+   Platform owner panel (`/platform`):
+
+   ```powershell
+   php artisan platform:create-owner
+   ```
+
+   The command asks for a name, a unique e-mail address, and a password of at least
+   8 characters. The account is flagged as a platform admin and does not receive a
+   workspace. Use it to sign in at `/platform`.
 
    A local-only account (`admin@classflow.test`) was used to verify the panel during setup.
-   Do not rely on it outside your machine; create a dedicated account with
-   `make:filament-user` instead.
+   Do not rely on it outside your machine; create dedicated accounts with the commands
+   above instead.
 
 ## Running the application
 
@@ -88,8 +100,9 @@ php artisan serve
 ```
 
 - Application: <http://localhost:8000>
-- Filament admin panel: <http://localhost:8000/admin>
-- Health of the panel: the login page is covered by the feature test suite
+- Filament teacher panel: <http://localhost:8000/app>
+- Filament platform panel: <http://localhost:8000/platform>
+- Health of the panels: the login pages are covered by the feature test suite
 
 The application timezone is controlled by `APP_TIMEZONE` (defaults to `Africa/Cairo`);
 locales are controlled by `APP_LOCALE`, `APP_FALLBACK_LOCALE`, and `APP_FAKER_LOCALE`.
@@ -147,8 +160,9 @@ health endpoint at `/up`.
 
 - `.env` is ignored by Git and must never be committed. Share configuration changes through
   `.env.example` only.
-- The Filament panel provides login, registration, logout, and password reset. Panel access
-  requires an authenticated user with a workspace membership.
+- The Filament teacher panel (`/app`) provides login, registration, logout, and password
+  reset. Panel access requires an authenticated user with a workspace membership. The
+  platform panel (`/platform`) provides login only and is restricted to platform admins.
 - Each user can belong to only one workspace. Tenant context is resolved for authenticated
   panel requests; tenant-owned models must use `App\Models\Concerns\BelongsToTenant` to scope
   reads and assign ownership on creation.

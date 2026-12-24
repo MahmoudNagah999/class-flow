@@ -25,12 +25,16 @@ class User extends Authenticatable implements FilamentUser
     protected static function booted(): void
     {
         static::created(function (User $user): void {
+            if ($user->is_platform_admin) {
+                return;
+            }
+
             DB::transaction(function () use ($user): void {
                 $lockedUser = static::query()
                     ->lockForUpdate()
                     ->findOrFail($user->getKey());
 
-                if ($lockedUser->tenants()->exists()) {
+                if ($lockedUser->is_platform_admin || $lockedUser->tenants()->exists()) {
                     return;
                 }
 
@@ -53,6 +57,7 @@ class User extends Authenticatable implements FilamentUser
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_platform_admin' => 'boolean',
         ];
     }
 
@@ -82,10 +87,14 @@ class User extends Authenticatable implements FilamentUser
     }
 
     /**
-     * Determine whether the user can access the Filament admin panel.
+     * Determine whether the user can access the given Filament panel.
      */
     public function canAccessPanel(Panel $panel): bool
     {
-        return $this->tenant()->exists();
+        return match ($panel->getId()) {
+            'platform' => (bool) $this->is_platform_admin,
+            'app' => $this->tenant()->exists(),
+            default => false,
+        };
     }
 }

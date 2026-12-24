@@ -17,10 +17,10 @@ uses(RefreshDatabase::class);
 
 it('allows guests to access authentication pages but not the panel', function (): void {
     /** @var TestCase $this */
-    $this->get('/admin/login')->assertOk();
-    $this->get('/admin/register')->assertOk();
-    $this->get('/admin/password-reset/request')->assertOk();
-    $this->get('/admin')->assertRedirect('/admin/login');
+    $this->get('/app/login')->assertOk();
+    $this->get('/app/register')->assertOk();
+    $this->get('/app/password-reset/request')->assertOk();
+    $this->get('/app')->assertRedirect('/app/login');
 });
 
 it('creates exactly one workspace for each new user', function (): void {
@@ -52,7 +52,7 @@ it('registers new teachers with a workspace and supports login and logout', func
 
     $this->assertAuthenticatedAs($user);
 
-    $this->post('/admin/logout')->assertRedirect('/admin/login');
+    $this->post('/app/logout')->assertRedirect('/app/login');
     $this->assertGuest();
 
     Livewire::test(Login::class)
@@ -72,13 +72,13 @@ it('sets the authenticated user workspace as the request tenant context', functi
     $otherUser = User::factory()->create();
 
     $this->actingAs($user)
-        ->get('/admin')
+        ->get('/app')
         ->assertOk();
 
     expect(app(TenantContext::class)->current()?->is($user->tenant))->toBeTrue();
 
     $this->actingAs($otherUser)
-        ->get('/admin')
+        ->get('/app')
         ->assertOk();
 
     expect(app(TenantContext::class)->current()?->is($otherUser->tenant))->toBeTrue();
@@ -90,7 +90,7 @@ it('rejects authenticated users without a workspace', function (): void {
     $user->tenants()->detach();
 
     $this->actingAs($user)
-        ->get('/admin')
+        ->get('/app')
         ->assertForbidden();
 });
 

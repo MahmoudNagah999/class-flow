@@ -2,7 +2,7 @@
 
 ```mermaid
 erDiagram
-    USERS ||--|| TENANT_USERS : belongs_to
+    USERS |o--o| TENANT_USERS : belongs_to
     TENANTS ||--o{ TENANT_USERS : contains
     TENANTS ||--o{ TEACHING_GROUPS : owns
     TEACHING_GROUPS ||--o{ SCHEDULES : has
@@ -16,6 +16,7 @@ erDiagram
         bigint id PK
         string name
         string email UK
+        boolean is_platform_admin
     }
 
     TENANTS {
@@ -73,7 +74,8 @@ that reference.
 
 `tenant_users.user_id` is unique, so an account can belong to only one workspace.
 The composite (`tenant_id`, `user_id`) is also unique, and both foreign keys cascade on
-delete. Existing users receive a workspace when the tenancy migration runs.
+delete. Existing users receive a workspace when the tenancy migration runs. Platform admins
+(`users.is_platform_admin`) do not receive a workspace.
 
 Future tenant-owned models should use `App\Models\Concerns\BelongsToTenant`. No
 domain-specific tenant-owned tables exist yet.

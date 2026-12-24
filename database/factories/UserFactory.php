@@ -42,4 +42,14 @@ class UserFactory extends Factory
             'email_verified_at' => null,
         ]);
     }
+
+    /**
+     * Indicate that the user can access the platform panel.
+     */
+    public function platformAdmin(): static
+    {
+        return $this->afterMaking(function (User $user): void {
+            $user->forceFill(['is_platform_admin' => true]);
+        });
+    }
 }

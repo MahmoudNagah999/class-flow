@@ -9,7 +9,7 @@ Route::get('/', function () {
 });
 
 Route::middleware(['auth', ResolveTenantContext::class])
-    ->get('/admin/materials/{material}/download', MaterialDownloadController::class)
+    ->get('/app/materials/{material}/download', MaterialDownloadController::class)
     ->name('materials.download');
 
 Route::post('/locale/{locale}', function (string $locale) {

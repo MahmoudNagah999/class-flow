@@ -53,6 +53,9 @@ it('stores uploaded files and allows only the owning tenant to download them', f
 
     Storage::disk('materials')->assertExists($path);
 
+    expect(route('materials.download', $material))
+        ->toBe(url("/app/materials/{$material->getKey()}/download"));
+
     $this->get(route('materials.download', $material))->assertDownload(basename($path));
 
     $tenantContext->setCurrent($otherUser->tenant);
