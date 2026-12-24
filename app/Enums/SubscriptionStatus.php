@@ -18,4 +18,17 @@ enum SubscriptionStatus: string
             self::Suspended => 'Suspended',
         };
     }
+
+    /**
+     * Filament badge color used to display the status.
+     */
+    public function color(): string
+    {
+        return match ($this) {
+            self::Trial => 'info',
+            self::Active => 'success',
+            self::Expired => 'danger',
+            self::Suspended => 'warning',
+        };
+    }
 }

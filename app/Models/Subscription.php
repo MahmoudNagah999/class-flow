@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\SubscriptionStatus;
 use Database\Factories\SubscriptionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -54,6 +55,80 @@ class Subscription extends Model
         }
 
         return SubscriptionStatus::Active;
+    }
+
+    public function isSuspended(): bool
+    {
+        return $this->suspended_at !== null;
+    }
+
+    /**
+     * Push the paid period forward by the given number of days.
+     *
+     * The extension starts from the current end date while the subscription is
+     * still running, otherwise from the moment the period is renewed.
+     */
+    public function extendEndsAtBy(int $days): void
+    {
+        $base = $this->ends_at->isFuture() ? $this->ends_at->copy() : now();
+
+        $this->ends_at = $base->addDays($days);
+    }
+
+    /**
+     * Limit the query to suspended subscriptions.
+     *
+     * @param  Builder<Subscription>  $query
+     */
+    public function scopeSuspended(Builder $query): void
+    {
+        $query->whereNotNull('suspended_at');
+    }
+
+    /**
+     * Limit the query to subscriptions that ended without being suspended.
+     *
+     * @param  Builder<Subscription>  $query
+     */
+    public function scopeExpired(Builder $query): void
+    {
+        $query->whereNull('suspended_at')->where('ends_at', '<=', now());
+    }
+
+    /**
+     * Limit the query to unexpired trials that have no plan yet.
+     *
+     * @param  Builder<Subscription>  $query
+     */
+    public function scopeTrial(Builder $query): void
+    {
+        $query->whereNull('suspended_at')
+            ->where('ends_at', '>', now())
+            ->whereNull('plan_id');
+    }
+
+    /**
+     * Limit the query to unexpired paid subscriptions.
+     *
+     * @param  Builder<Subscription>  $query
+     */
+    public function scopeActive(Builder $query): void
+    {
+        $query->whereNull('suspended_at')
+            ->where('ends_at', '>', now())
+            ->whereNotNull('plan_id');
+    }
+
+    /**
+     * Limit the query to unexpired, non-suspended subscriptions ending soon.
+     *
+     * @param  Builder<Subscription>  $query
+     */
+    public function scopeEndingWithin(Builder $query, int $days): void
+    {
+        $query->whereNull('suspended_at')
+            ->where('ends_at', '>', now())
+            ->where('ends_at', '<=', now()->addDays($days));
     }
 
     /**

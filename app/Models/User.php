@@ -87,6 +87,14 @@ class User extends Authenticatable implements FilamentUser
     }
 
     /**
+     * The subscription of the teacher's workspace, when the workspace has one.
+     */
+    public function subscription(): ?Subscription
+    {
+        return $this->tenant?->subscription;
+    }
+
+    /**
      * Determine whether the user can access the given Filament panel.
      */
     public function canAccessPanel(Panel $panel): bool

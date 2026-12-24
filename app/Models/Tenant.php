@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Tenancy\TenantScope;
 use Database\Factories\TenantFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -69,5 +70,25 @@ class Tenant extends Model
     public function subscription(): HasOne
     {
         return $this->hasOne(Subscription::class);
+    }
+
+    /**
+     * Students of the tenant.
+     *
+     * The relation is already constrained to the owning tenant, so the tenant
+     * global scope is lifted to let the platform panel count students across
+     * every workspace without a current tenant context.
+     *
+     * @return HasMany<Student, $this>
+     */
+    public function students(): HasMany
+    {
+        return $this->hasMany(Student::class)
+            ->withoutGlobalScope(TenantScope::class);
+    }
+
+    public function studentsCount(): int
+    {
+        return $this->students()->count();
     }
 }
