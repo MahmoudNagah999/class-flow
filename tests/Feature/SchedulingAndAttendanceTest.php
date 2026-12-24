@@ -33,6 +33,7 @@ use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
 
+
 it('generates recurring sessions for a teaching group', function (): void {
     $user = User::factory()->create();
     app(TenantContext::class)->setCurrent($user->tenant);
@@ -584,6 +585,7 @@ it('disables session generation for inactive schedules', function (): void {
 });
 
 it('displays and stores session times in the tenant timezone', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-12-20 12:00:00'));
     $user = User::factory()->create();
     $this->actingAs($user);
     app(TenantContext::class)->setCurrent($user->tenant);
