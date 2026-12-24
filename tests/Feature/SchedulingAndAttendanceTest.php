@@ -2,9 +2,12 @@
 
 use App\Actions\CancelEnrollment;
 use App\Actions\CancelSession;
+use App\Actions\CreatePerSessionCharge;
 use App\Actions\GenerateSessions;
 use App\Actions\RecordAttendance;
 use App\Enums\AttendanceStatus;
+use App\Enums\BillingType;
+use App\Enums\ChargeStatus;
 use App\Enums\ScheduleRecurrence;
 use App\Enums\ScheduleStatus;
 use App\Enums\SessionType;
@@ -20,6 +23,7 @@ use App\Filament\Resources\Sessions\Pages\ListSessions;
 use App\Filament\Widgets\DashboardStats;
 use App\Filament\Widgets\TodaySessions;
 use App\Models\Attendance;
+use App\Models\Charge;
 use App\Models\Enrollment;
 use App\Models\Schedule;
 use App\Models\Session;
@@ -736,7 +740,9 @@ it('marks all attendance statuses from the session action', function (): void {
 
     foreach (AttendanceStatus::cases() as $status) {
         $student = Student::factory()->create(['name' => $status->label()]);
-        $enrollment = Enrollment::factory()->for($group)->for($student)->create();
+        $enrollment = Enrollment::factory()->for($group)->for($student)->create([
+            'agreed_price' => 150,
+        ]);
         $enrollments[] = $enrollment;
         $attendanceRows[] = [
             'enrollment_id' => $enrollment->getKey(),
@@ -758,10 +764,22 @@ it('marks all attendance statuses from the session action', function (): void {
     expect(Attendance::query()->count())->toBe(4);
 
     foreach (AttendanceStatus::cases() as $index => $status) {
-        expect(Attendance::query()
+        $attendance = Attendance::query()
             ->where('enrollment_id', $enrollments[$index]->getKey())
-            ->sole()
-            ->status)->toBe($status);
+            ->sole();
+        $charge = Charge::query()
+            ->where('attendance_id', $attendance->getKey())
+            ->first();
+
+        expect($attendance->status)->toBe($status);
+
+        if ($status->isChargeable()) {
+            expect($charge)->not->toBeNull()
+                ->and($charge->amount)->toBe('150.00')
+                ->and($charge->status)->toBe(ChargeStatus::Valid);
+        } else {
+            expect($charge)->toBeNull();
+        }
     }
 });
 
@@ -826,6 +844,14 @@ it('updates attendance without creating duplicates and preserves unchanged times
         ->and(Attendance::query()->where('enrollment_id', $secondEnrollment->getKey())->sole()->getRawOriginal('recorded_at'))
         ->toBe($unchangedRecordedAt);
 
+    $firstAttendance = Attendance::query()
+        ->where('enrollment_id', $firstEnrollment->getKey())
+        ->sole();
+    $firstAttendance->save();
+    $firstAttendance->save();
+
+    expect(Charge::query()->where('attendance_id', $firstAttendance->getKey())->count())->toBe(1);
+
     $this->travelBack();
 });
 
@@ -864,6 +890,97 @@ it('sets chargeable values for all attendance statuses through the session actio
             AttendanceStatus::Absent->value => false,
             AttendanceStatus::Excused->value => false,
         ]);
+});
+
+it('does not create per-session charges for monthly enrollments', function (): void {
+    $user = User::factory()->create();
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+    $student = Student::factory()->create();
+    $enrollment = Enrollment::factory()
+        ->for($group)
+        ->for($student)
+        ->create([
+            'billing_type' => BillingType::Monthly,
+            'agreed_price' => 150,
+        ]);
+    $session = Session::factory()->for($group)->create(['schedule_id' => null]);
+
+    Attendance::query()->create([
+        'session_id' => $session->getKey(),
+        'enrollment_id' => $enrollment->getKey(),
+        'status' => AttendanceStatus::Present,
+    ]);
+
+    expect(Attendance::query()->count())->toBe(1)
+        ->and(Charge::query()->count())->toBe(0);
+});
+
+it('records attendance without a charge when the agreed price is zero', function (): void {
+    $user = User::factory()->create();
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+    $student = Student::factory()->create();
+    $enrollment = Enrollment::factory()
+        ->for($group)
+        ->for($student)
+        ->create(['agreed_price' => 0]);
+    $session = Session::factory()->for($group)->create(['schedule_id' => null]);
+
+    Attendance::query()->create([
+        'session_id' => $session->getKey(),
+        'enrollment_id' => $enrollment->getKey(),
+        'status' => AttendanceStatus::Present,
+    ]);
+
+    expect(Attendance::query()->sole()->status)->toBe(AttendanceStatus::Present)
+        ->and(Charge::query()->count())->toBe(0);
+});
+
+it('does not reactivate void charges when attendance becomes chargeable', function (): void {
+    $user = User::factory()->create();
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+    $student = Student::factory()->create();
+    $enrollment = Enrollment::factory()->for($group)->for($student)->create();
+    $session = Session::factory()->for($group)->create(['schedule_id' => null]);
+    $attendance = Attendance::query()->create([
+        'session_id' => $session->getKey(),
+        'enrollment_id' => $enrollment->getKey(),
+        'status' => AttendanceStatus::Present,
+    ]);
+    $charge = Charge::query()->sole();
+    $charge->status = ChargeStatus::Void;
+    $charge->save();
+
+    $attendance->update(['status' => AttendanceStatus::Absent]);
+    $attendance->update(['status' => AttendanceStatus::Present]);
+
+    expect($charge->fresh()->status)->toBe(ChargeStatus::Void)
+        ->and(Charge::query()->count())->toBe(1);
+});
+
+it('rolls back attendance when per-session charge creation fails', function (): void {
+    $user = User::factory()->create();
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+    $student = Student::factory()->create();
+    $enrollment = Enrollment::factory()->for($group)->for($student)->create();
+    $session = Session::factory()->for($group)->create(['schedule_id' => null]);
+    $chargeAction = Mockery::mock(CreatePerSessionCharge::class);
+    $chargeAction->shouldReceive('handle')
+        ->once()
+        ->andThrow(new RuntimeException('Charge creation failed.'));
+    app()->instance(CreatePerSessionCharge::class, $chargeAction);
+
+    expect(fn () => Attendance::query()->create([
+        'session_id' => $session->getKey(),
+        'enrollment_id' => $enrollment->getKey(),
+        'status' => AttendanceStatus::Present,
+    ]))->toThrow(RuntimeException::class, 'Charge creation failed.');
+
+    expect(Attendance::query()->count())->toBe(0)
+        ->and(Charge::query()->count())->toBe(0);
 });
 
 it('skips students whose attendance status is left empty', function (): void {
@@ -1017,7 +1134,9 @@ it('allows editing attendance history after an enrollment is cancelled', functio
     app(TenantContext::class)->setCurrent($user->tenant);
     $group = TeachingGroup::factory()->create();
     $student = Student::factory()->create();
-    $enrollment = Enrollment::factory()->for($group)->for($student)->create();
+    $enrollment = Enrollment::factory()->for($group)->for($student)->create([
+        'agreed_price' => 175,
+    ]);
     $session = Session::query()->create([
         'teaching_group_id' => $group->getKey(),
         'starts_at' => '2026-12-21 16:00:00',
@@ -1032,7 +1151,27 @@ it('allows editing attendance history after an enrollment is cancelled', functio
         ->call('save')
         ->assertHasNoFormErrors();
 
-    expect($attendance->fresh()->status)->toBe(AttendanceStatus::Present);
+    $charge = Charge::query()->sole();
+
+    expect($attendance->fresh()->status)->toBe(AttendanceStatus::Present)
+        ->and($charge->status)->toBe(ChargeStatus::Valid);
+
+    Livewire::test(EditAttendance::class, ['record' => $attendance->getRouteKey()])
+        ->fillForm(['status' => AttendanceStatus::Absent->value])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect($charge->fresh()->status)->toBe(ChargeStatus::Cancelled);
+
+    Livewire::test(EditAttendance::class, ['record' => $attendance->getRouteKey()])
+        ->fillForm(['status' => AttendanceStatus::Late->value])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $reactivatedCharge = $charge->fresh();
+
+    expect($reactivatedCharge->status)->toBe(ChargeStatus::Valid)
+        ->and($reactivatedCharge->amount)->toBe('175.00');
 });
 
 it('sets chargeability and the marker when attendance is created through the form', function (): void {
@@ -1061,7 +1200,9 @@ it('sets chargeability and the marker when attendance is created through the for
     $attendance = Attendance::query()->sole();
 
     expect($attendance->chargeable)->toBeTrue()
-        ->and($attendance->marked_by)->toBe($user->getKey());
+        ->and($attendance->marked_by)->toBe($user->getKey())
+        ->and(Charge::query()->where('attendance_id', $attendance->getKey())->sole()->amount)
+        ->toBe($enrollment->agreed_price);
 });
 
 it('defaults an empty attendance timestamp to now', function (): void {

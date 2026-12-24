@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Actions\CreatePerSessionCharge;
 use App\Enums\AttendanceStatus;
 use App\Enums\EnrollmentStatus;
 use App\Models\Concerns\BelongsToTenant;
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 
 /**
  * @property AttendanceStatus $status
@@ -27,6 +29,21 @@ class Attendance extends Model
 {
     /** @use HasFactory<AttendanceFactory> */
     use BelongsToTenant, HasFactory;
+
+    public function save(array $options = []): bool
+    {
+        $shouldSyncCharge = ! $this->exists || $this->isDirty('status');
+
+        return DB::transaction(function () use ($options, $shouldSyncCharge): bool {
+            $saved = parent::save($options);
+
+            if ($saved && $shouldSyncCharge) {
+                app(CreatePerSessionCharge::class)->handle($this);
+            }
+
+            return $saved;
+        });
+    }
 
     protected static function booted(): void
     {

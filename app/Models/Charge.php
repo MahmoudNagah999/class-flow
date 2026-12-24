@@ -14,6 +14,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use InvalidArgumentException;
 
+/**
+ * @property ChargeStatus $status
+ */
 #[Fillable([
     'student_id',
     'enrollment_id',

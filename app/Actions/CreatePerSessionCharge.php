@@ -2,6 +2,7 @@
 
 namespace App\Actions;
 
+use App\Enums\BillingType;
 use App\Enums\ChargeStatus;
 use App\Enums\ChargeType;
 use App\Models\Attendance;
@@ -35,15 +36,41 @@ class CreatePerSessionCharge
             $enrollment = Enrollment::query()->find($attendance->enrollment_id);
         }
 
-        if (! $attendance->chargeable) {
-            return null;
-        }
-
         if ($enrollment === null) {
             throw new InvalidArgumentException('The attendance must be linked to an enrollment.');
         }
 
-        return DB::transaction(function () use ($attendance, $enrollment): Charge {
+        return DB::transaction(function () use ($attendance, $enrollment): ?Charge {
+            if ($enrollment->billing_type !== BillingType::PerSession) {
+                return null;
+            }
+
+            $charge = Charge::query()
+                ->where('attendance_id', $attendance->getKey())
+                ->first();
+
+            if (! $attendance->chargeable) {
+                if ($charge?->status === ChargeStatus::Valid) {
+                    $charge->status = ChargeStatus::Cancelled;
+                    $charge->save();
+                }
+
+                return null;
+            }
+
+            if ($charge !== null) {
+                if ($charge->status === ChargeStatus::Cancelled) {
+                    $charge->status = ChargeStatus::Valid;
+                    $charge->save();
+                }
+
+                return $charge;
+            }
+
+            if ((float) $enrollment->agreed_price <= 0) {
+                return null;
+            }
+
             return Charge::query()->firstOrCreate(
                 ['attendance_id' => $attendance->getKey()],
                 [
