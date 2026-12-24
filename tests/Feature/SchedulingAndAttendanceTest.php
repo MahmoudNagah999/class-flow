@@ -12,6 +12,7 @@ use App\Filament\Resources\Schedules\Pages\CreateSchedule;
 use App\Filament\Resources\Schedules\Pages\EditSchedule;
 use App\Filament\Resources\Schedules\Pages\ListSchedules;
 use App\Filament\Resources\Sessions\Pages\CreateSession;
+use App\Filament\Resources\Sessions\Pages\EditSession;
 use App\Filament\Resources\Sessions\Pages\ListSessions;
 use App\Filament\Widgets\DashboardStats;
 use App\Filament\Widgets\TodaySessions;
@@ -732,4 +733,180 @@ it('cancels a session', function (): void {
 
     expect($cancelled->status->value)->toBe('cancelled')
         ->and($cancelled->cancelled_at)->not->toBeNull();
+});
+
+it('shows upcoming sessions first and orders past sessions newest first', function (): void {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $this->travelTo(CarbonImmutable::parse('2026-12-24 12:00:00', 'UTC'));
+    $group = TeachingGroup::factory()->create();
+
+    $oldestPast = Session::query()->create([
+        'teaching_group_id' => $group->getKey(),
+        'starts_at' => '2026-12-24 10:00:00',
+    ]);
+    $newestPast = Session::query()->create([
+        'teaching_group_id' => $group->getKey(),
+        'starts_at' => '2026-12-24 11:59:59',
+    ]);
+    $atNow = Session::query()->create([
+        'teaching_group_id' => $group->getKey(),
+        'starts_at' => '2026-12-24 12:00:00',
+    ]);
+    $nearestUpcoming = Session::query()->create([
+        'teaching_group_id' => $group->getKey(),
+        'starts_at' => '2026-12-24 12:00:01',
+    ]);
+    $laterUpcoming = Session::query()->create([
+        'teaching_group_id' => $group->getKey(),
+        'starts_at' => '2026-12-25 12:00:00',
+    ]);
+
+    Livewire::test(ListSessions::class)
+        ->assertCanSeeTableRecords([$atNow, $nearestUpcoming, $laterUpcoming], inOrder: true)
+        ->set('activeTab', 'past')
+        ->assertCanSeeTableRecords([$newestPast, $oldestPast], inOrder: true)
+        ->set('activeTab', 'all')
+        ->assertCanSeeTableRecords([$oldestPast, $newestPast, $atNow, $nearestUpcoming, $laterUpcoming]);
+
+    $this->travelBack();
+});
+
+it('filters sessions by teaching group', function (): void {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+    $otherGroup = TeachingGroup::factory()->create();
+    $session = Session::query()->create([
+        'teaching_group_id' => $group->getKey(),
+        'starts_at' => '2026-12-24 12:00:00',
+    ]);
+    $otherSession = Session::query()->create([
+        'teaching_group_id' => $otherGroup->getKey(),
+        'starts_at' => '2026-12-24 13:00:00',
+    ]);
+
+    Livewire::test(ListSessions::class)
+        ->set('activeTab', 'all')
+        ->filterTable('teaching_group_id', $group)
+        ->assertCanSeeTableRecords([$session])
+        ->assertCanNotSeeTableRecords([$otherSession]);
+});
+
+it('filters session dates using the tenant timezone', function (): void {
+    $user = User::factory()->create();
+    $user->tenant->update(['timezone' => 'Africa/Cairo']);
+    $this->actingAs($user);
+    app(TenantContext::class)->setCurrent($user->tenant->fresh());
+    $group = TeachingGroup::factory()->create();
+    $previousLocalDay = Session::query()->create([
+        'teaching_group_id' => $group->getKey(),
+        'starts_at' => '2026-12-23 21:59:59',
+    ]);
+    $localMidnight = Session::query()->create([
+        'teaching_group_id' => $group->getKey(),
+        'starts_at' => '2026-12-23 22:00:00',
+    ]);
+    $nearMidnightUtc = Session::query()->create([
+        'teaching_group_id' => $group->getKey(),
+        'starts_at' => '2026-12-23 22:30:00',
+    ]);
+    $nextLocalDay = Session::query()->create([
+        'teaching_group_id' => $group->getKey(),
+        'starts_at' => '2026-12-24 22:00:00',
+    ]);
+
+    Livewire::test(ListSessions::class)
+        ->set('activeTab', 'all')
+        ->filterTable('date_range', [
+            'from' => '2026-12-24',
+            'until' => '2026-12-24',
+        ])
+        ->assertCanSeeTableRecords([$localMidnight, $nearMidnightUtc])
+        ->assertCanNotSeeTableRecords([$previousLocalDay, $nextLocalDay]);
+});
+
+it('cancels scheduled sessions through the confirmed action and preserves cancelled status on edit', function (): void {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $this->travelTo(CarbonImmutable::parse('2026-12-23 12:00:00', 'UTC'));
+    $group = TeachingGroup::factory()->create();
+    $scheduledSession = Session::query()->create([
+        'teaching_group_id' => $group->getKey(),
+        'starts_at' => '2026-12-24 14:00:00',
+        'ends_at' => '2026-12-24 15:00:00',
+        'status' => 'scheduled',
+    ]);
+    $completedSession = Session::query()->create([
+        'teaching_group_id' => $group->getKey(),
+        'starts_at' => '2026-12-25 14:00:00',
+        'ends_at' => '2026-12-25 15:00:00',
+        'status' => 'completed',
+    ]);
+
+    Livewire::test(CreateSession::class)
+        ->fillForm([
+            'teaching_group_id' => $group->getKey(),
+            'type' => SessionType::Regular->value,
+            'starts_at' => '2026-12-26 16:00:00',
+            'ends_at' => '2026-12-26 17:00:00',
+            'status' => 'cancelled',
+        ])
+        ->call('create')
+        ->assertHasFormErrors(['status']);
+
+    Livewire::test(ListSessions::class)
+        ->assertTableActionVisible('cancel', $scheduledSession)
+        ->assertTableActionHidden('cancel', $completedSession)
+        ->callAction(TestAction::make('cancel')->table($scheduledSession))
+        ->assertTableActionHidden('cancel', $scheduledSession);
+
+    $cancelledAt = $scheduledSession->fresh()->cancelled_at;
+
+    expect($scheduledSession->fresh()->status->value)->toBe('cancelled')
+        ->and($cancelledAt)->not->toBeNull();
+
+    Livewire::test(EditSession::class, ['record' => $scheduledSession->getRouteKey()])
+        ->fillForm([
+            'starts_at' => '2026-12-24 16:00:00',
+            'ends_at' => '2026-12-24 17:00:00',
+        ])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $updatedSession = $scheduledSession->fresh();
+
+    expect($updatedSession->status->value)->toBe('cancelled')
+        ->and($updatedSession->cancelled_at)->toEqual($cancelledAt);
+
+    $this->travelBack();
+});
+
+it('does not show sessions from another tenant', function (): void {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+    $session = Session::query()->create([
+        'teaching_group_id' => $group->getKey(),
+        'starts_at' => '2026-12-24 14:00:00',
+    ]);
+
+    $otherUser = User::factory()->create();
+    app(TenantContext::class)->setCurrent($otherUser->tenant);
+    $otherGroup = TeachingGroup::factory()->create();
+    $otherSession = Session::query()->create([
+        'teaching_group_id' => $otherGroup->getKey(),
+        'starts_at' => '2026-12-24 15:00:00',
+    ]);
+
+    app(TenantContext::class)->setCurrent($user->tenant);
+
+    Livewire::test(ListSessions::class)
+        ->set('activeTab', 'all')
+        ->assertCanSeeTableRecords([$session])
+        ->assertCanNotSeeTableRecords([$otherSession]);
 });

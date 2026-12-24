@@ -5,10 +5,29 @@ namespace App\Filament\Resources\Sessions\Pages;
 use App\Filament\Resources\Sessions\SessionResource;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Schemas\Components\Tabs\Tab;
+use Illuminate\Database\Eloquent\Builder;
 
 class ListSessions extends ListRecords
 {
     protected static string $resource = SessionResource::class;
+
+    public function getTabs(): array
+    {
+        return [
+            'upcoming' => Tab::make('Upcoming')
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query
+                    ->where('starts_at', '>=', now('UTC'))
+                    ->orderBy('starts_at')
+                    ->orderBy('id')),
+            'past' => Tab::make('Past')
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query
+                    ->where('starts_at', '<', now('UTC'))
+                    ->orderByDesc('starts_at')
+                    ->orderByDesc('id')),
+            'all' => Tab::make('All'),
+        ];
+    }
 
     protected function getHeaderActions(): array
     {

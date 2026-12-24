@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Sessions\Schemas;
 
+use App\Enums\SessionStatus;
 use App\Enums\SessionType;
 use App\Models\Schedule;
 use App\Models\Session;
@@ -13,6 +14,7 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Validation\Rule;
 
 class SessionForm
 {
@@ -82,12 +84,23 @@ class SessionForm
                     ->rules([self::sessionValidationRule('ends_at')]),
                 Select::make('status')
                     ->required()
-                    ->default('scheduled')
-                    ->options([
-                        'scheduled' => 'Scheduled',
-                        'completed' => 'Completed',
-                        'cancelled' => 'Cancelled',
-                    ]),
+                    ->default(SessionStatus::Scheduled->value)
+                    ->options(fn (?Session $record): array => [
+                        SessionStatus::Scheduled->value => SessionStatus::Scheduled->label(),
+                        SessionStatus::Completed->value => SessionStatus::Completed->label(),
+                        ...($record?->status === SessionStatus::Cancelled
+                            ? [SessionStatus::Cancelled->value => SessionStatus::Cancelled->label()]
+                            : []),
+                    ])
+                    ->rules(fn (?Session $record): array => [
+                        Rule::in($record?->status === SessionStatus::Cancelled
+                            ? [SessionStatus::Cancelled->value]
+                            : [
+                                SessionStatus::Scheduled->value,
+                                SessionStatus::Completed->value,
+                            ]),
+                    ])
+                    ->disabled(fn (?Session $record): bool => $record?->status === SessionStatus::Cancelled),
             ]);
     }
 
