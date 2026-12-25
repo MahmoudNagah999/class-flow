@@ -66,13 +66,13 @@ class MaterialForm
                         name: 'teachingGroups',
                         titleAttribute: 'name',
                         modifyQueryUsing: fn (Builder $query): Builder => $query->where(
-                            'tenant_id',
+                            'teaching_groups.tenant_id',
                             app(TenantContext::class)->current()?->getKey(),
                         ),
                     )
-                    ->getOptionLabelFromRecordUsing(fn (Session $record): string => $record->starts_at
-                        ->timezone(app(TenantContext::class)->timezone())
-                        ->format('M j, Y g:i A'))
+                    ->pivotData(fn (): array => [
+                        'tenant_id' => app(TenantContext::class)->current()?->getKey(),
+                    ])
                     ->preload(),
                 Select::make('sessions')
                     ->label('Sessions')
@@ -81,10 +81,16 @@ class MaterialForm
                         name: 'sessions',
                         titleAttribute: 'starts_at',
                         modifyQueryUsing: fn (Builder $query): Builder => $query->where(
-                            'tenant_id',
+                            'class_sessions.tenant_id',
                             app(TenantContext::class)->current()?->getKey(),
                         ),
                     )
+                    ->getOptionLabelFromRecordUsing(fn (Session $record): string => $record->starts_at
+                        ->timezone(app(TenantContext::class)->timezone())
+                        ->format('M j, Y g:i A'))
+                    ->pivotData(fn (): array => [
+                        'tenant_id' => app(TenantContext::class)->current()?->getKey(),
+                    ])
                     ->preload(),
                 Toggle::make('is_archived')
                     ->label('Archived'),
