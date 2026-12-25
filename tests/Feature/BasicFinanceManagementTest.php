@@ -51,6 +51,27 @@ it('creates monthly charges and records payments against a student', function ()
         ]);
 });
 
+it('rejects recording a payment with a zero amount', function (): void {
+    $user = User::factory()->create();
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $student = Student::factory()->create();
+
+    expect(fn () => app(RecordPayment::class)->handle($student, 0))
+        ->toThrow(InvalidArgumentException::class, 'Payment amount must be greater than zero.');
+});
+
+it('rejects recording a payment for a student from another tenant', function (): void {
+    $firstUser = User::factory()->create();
+    app(TenantContext::class)->setCurrent($firstUser->tenant);
+    $student = Student::factory()->create();
+
+    $secondUser = User::factory()->create();
+    app(TenantContext::class)->setCurrent($secondUser->tenant);
+
+    expect(fn () => app(RecordPayment::class)->handle($student, 100))
+        ->toThrow(AuthorizationException::class, 'The student must belong to the current tenant.');
+});
+
 it('rejects a missing or invalid billing period when creating a monthly charge', function (?string $billingPeriod): void {
     $user = User::factory()->create();
     app(TenantContext::class)->setCurrent($user->tenant);

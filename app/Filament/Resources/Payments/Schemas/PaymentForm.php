@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Payments\Schemas;
 
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Tenancy\TenantContext;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -19,17 +20,12 @@ class PaymentForm
                 Select::make('student_id')
                     ->relationship('student', 'name')
                     ->searchable()
-                    ->required(),
+                    ->required()
+                    ->disabledOn('edit'),
                 Select::make('payment_method')
                     ->required()
                     ->default(PaymentMethod::Cash->value)
-                    ->options([
-                        PaymentMethod::Cash->value => 'Cash',
-                        PaymentMethod::BankTransfer->value => 'Bank transfer',
-                        PaymentMethod::Card->value => 'Card',
-                        PaymentMethod::MobileWallet->value => 'Mobile wallet',
-                        PaymentMethod::Other->value => 'Other',
-                    ]),
+                    ->options(PaymentMethod::options()),
                 Select::make('status')
                     ->required()
                     ->default(PaymentStatus::Valid->value)
@@ -37,14 +33,16 @@ class PaymentForm
                         PaymentStatus::Valid->value => 'Valid',
                         PaymentStatus::Cancelled->value => 'Cancelled',
                         PaymentStatus::Void->value => 'Void',
-                    ]),
+                    ])
+                    ->hiddenOn('create'),
                 TextInput::make('amount')
                     ->required()
                     ->numeric()
                     ->minValue(0.01),
                 DateTimePicker::make('received_at')
                     ->required()
-                    ->default(now()),
+                    ->default(now())
+                    ->timezone(fn (): ?string => app(TenantContext::class)->current()?->timezone),
                 TextInput::make('reference'),
                 Textarea::make('notes')
                     ->columnSpanFull(),

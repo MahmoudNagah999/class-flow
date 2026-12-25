@@ -3,8 +3,9 @@
 namespace App\Filament\Resources\Payments\Tables;
 
 use App\Enums\PaymentStatus;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
+use App\Tenancy\TenantContext;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -20,7 +21,18 @@ class PaymentsTable
                 TextColumn::make('amount')->money('USD')->sortable(),
                 TextColumn::make('payment_method')->badge(),
                 TextColumn::make('reference')->searchable(),
-                TextColumn::make('received_at')->dateTime()->sortable(),
+                TextColumn::make('received_at')
+                    ->dateTime()
+                    ->formatStateUsing(function (TextColumn $column, CarbonInterface|string|null $state): ?string {
+                        if ($state === null) {
+                            return null;
+                        }
+
+                        return CarbonImmutable::parse($state)
+                            ->setTimezone(app(TenantContext::class)->timezone())
+                            ->translatedFormat($column->getTable()->getDefaultDateTimeDisplayFormat());
+                    })
+                    ->sortable(),
                 TextColumn::make('status')->badge()->sortable(),
             ])
             ->filters([
@@ -33,11 +45,6 @@ class PaymentsTable
             ])
             ->recordActions([
                 EditAction::make(),
-            ])
-            ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make(),
-                ]),
             ]);
     }
 }

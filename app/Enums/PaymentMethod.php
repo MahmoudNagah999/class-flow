@@ -26,6 +26,18 @@ enum PaymentMethod: string
     }
 
     /**
+     * All methods offered when recording a student payment.
+     *
+     * @return array<string, string>
+     */
+    public static function options(): array
+    {
+        return collect(self::cases())
+            ->mapWithKeys(fn (self $method): array => [$method->value => $method->label()])
+            ->all();
+    }
+
+    /**
      * Methods offered when the platform records a subscription payment.
      *
      * @return array<string, string>
