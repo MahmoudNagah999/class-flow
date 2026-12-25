@@ -4,6 +4,7 @@ namespace App\Filament\Widgets;
 
 use App\Models\Charge;
 use App\Models\Payment;
+use App\Tenancy\SubscriptionAccess;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Filament\Widgets\ChartWidget;
@@ -11,6 +12,11 @@ use Filament\Widgets\ChartWidget;
 class FinancialOverview extends ChartWidget
 {
     protected ?string $pollingInterval = '60s';
+
+    public static function canView(): bool
+    {
+        return ! app(SubscriptionAccess::class)->isBlocked();
+    }
 
     public function getHeading(): string
     {

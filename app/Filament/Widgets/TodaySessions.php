@@ -3,6 +3,7 @@
 namespace App\Filament\Widgets;
 
 use App\Models\Session;
+use App\Tenancy\SubscriptionAccess;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -13,6 +14,11 @@ use Illuminate\Database\Eloquent\Builder;
 
 class TodaySessions extends TableWidget
 {
+    public static function canView(): bool
+    {
+        return ! app(SubscriptionAccess::class)->isBlocked();
+    }
+
     protected function getTableHeading(): ?string
     {
         return __('dashboard.today_sessions');

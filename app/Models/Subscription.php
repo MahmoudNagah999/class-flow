@@ -63,6 +63,16 @@ class Subscription extends Model
     }
 
     /**
+     * Whether the subscription ends within the given number of days.
+     *
+     * Mirrors the `endingWithin` scope for an already loaded subscription.
+     */
+    public function endsWithinDays(int $days): bool
+    {
+        return $this->ends_at->lessThanOrEqualTo(now()->addDays($days));
+    }
+
+    /**
      * Push the paid period forward by the given number of days.
      *
      * The extension starts from the current end date while the subscription is

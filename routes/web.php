@@ -3,6 +3,7 @@
 use App\Http\Controllers\MaterialDownloadController;
 use App\Http\Controllers\SubscriptionPaymentReceiptController;
 use App\Http\Middleware\EnsurePlatformAdmin;
+use App\Http\Middleware\EnsureSubscriptionIsActive;
 use App\Http\Middleware\ResolveTenantContext;
 use Illuminate\Support\Facades\Route;
 
@@ -10,7 +11,7 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-Route::middleware(['auth', ResolveTenantContext::class])
+Route::middleware(['auth', ResolveTenantContext::class, EnsureSubscriptionIsActive::class.':deny'])
     ->get('/app/materials/{material}/download', MaterialDownloadController::class)
     ->name('materials.download');
 

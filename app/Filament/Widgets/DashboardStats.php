@@ -8,6 +8,7 @@ use App\Models\Enrollment;
 use App\Models\Payment;
 use App\Models\Session;
 use App\Models\Student;
+use App\Tenancy\SubscriptionAccess;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Filament\Widgets\StatsOverviewWidget;
@@ -15,6 +16,11 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 
 class DashboardStats extends StatsOverviewWidget
 {
+    public static function canView(): bool
+    {
+        return ! app(SubscriptionAccess::class)->isBlocked();
+    }
+
     protected function getHeading(): ?string
     {
         return __('dashboard.dashboard_overview');
