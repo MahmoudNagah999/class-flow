@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Payments\Tables;
 
+use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
@@ -17,11 +18,15 @@ class PaymentsTable
     {
         return $table
             ->columns([
-                TextColumn::make('student.name')->label('Student')->searchable(),
-                TextColumn::make('amount')->money('USD')->sortable(),
-                TextColumn::make('payment_method')->badge(),
-                TextColumn::make('reference')->searchable(),
+                TextColumn::make('student.name')->label(__('app.fields.student'))->searchable(),
+                TextColumn::make('amount')->label(__('app.fields.amount'))->money('USD')->sortable(),
+                TextColumn::make('payment_method')
+                    ->label(__('app.fields.payment_method'))
+                    ->badge()
+                    ->formatStateUsing(fn (PaymentMethod $state): string => $state->label()),
+                TextColumn::make('reference')->label(__('app.fields.reference'))->searchable(),
                 TextColumn::make('received_at')
+                    ->label(__('app.fields.received_at'))
                     ->dateTime()
                     ->formatStateUsing(function (TextColumn $column, CarbonInterface|string|null $state): ?string {
                         if ($state === null) {
@@ -33,14 +38,19 @@ class PaymentsTable
                             ->translatedFormat($column->getTable()->getDefaultDateTimeDisplayFormat());
                     })
                     ->sortable(),
-                TextColumn::make('status')->badge()->sortable(),
+                TextColumn::make('status')
+                    ->label(__('app.fields.status'))
+                    ->badge()
+                    ->formatStateUsing(fn (PaymentStatus $state): string => $state->label())
+                    ->sortable(),
             ])
             ->filters([
                 SelectFilter::make('status')
+                    ->label(__('app.fields.status'))
                     ->options([
-                        PaymentStatus::Valid->value => 'Valid',
-                        PaymentStatus::Cancelled->value => 'Cancelled',
-                        PaymentStatus::Void->value => 'Void',
+                        PaymentStatus::Valid->value => PaymentStatus::Valid->label(),
+                        PaymentStatus::Cancelled->value => PaymentStatus::Cancelled->label(),
+                        PaymentStatus::Void->value => PaymentStatus::Void->label(),
                     ]),
             ])
             ->recordActions([

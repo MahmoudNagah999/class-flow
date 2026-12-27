@@ -32,7 +32,7 @@ class Payment extends Model
     {
         static::saving(function (Payment $payment): void {
             if ((float) $payment->amount <= 0) {
-                throw new InvalidArgumentException('Payment amount must be greater than zero.');
+                throw new InvalidArgumentException(__('app.messages.errors.payment_amount_positive'));
             }
 
             $tenant = app(TenantContext::class)->current();
@@ -43,7 +43,7 @@ class Payment extends Model
                 || $student === null
                 || (string) $student->tenant_id !== (string) $tenant->getKey()
             ) {
-                throw new AuthorizationException('The payment must belong to a student in the current tenant.');
+                throw new AuthorizationException(__('app.messages.errors.payment_student_tenant'));
             }
         });
     }

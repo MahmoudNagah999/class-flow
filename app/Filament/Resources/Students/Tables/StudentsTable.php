@@ -21,25 +21,30 @@ class StudentsTable
         return $table
             ->columns([
                 TextColumn::make('student_code')
-                    ->label('Student ID')
+                    ->label(__('app.fields.student_code'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('name')
+                    ->label(__('app.fields.name'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('phone')
+                    ->label(__('app.fields.phone'))
                     ->searchable(),
                 TextColumn::make('status')
+                    ->label(__('app.fields.status'))
                     ->badge()
                     ->formatStateUsing(fn (StudentStatus $state): string => $state->label())
                     ->sortable(),
                 TextColumn::make('created_at')
+                    ->label(__('app.fields.created_at'))
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 SelectFilter::make('status')
+                    ->label(__('app.fields.status'))
                     ->options([
                         StudentStatus::Active->value => StudentStatus::Active->label(),
                         StudentStatus::Inactive->value => StudentStatus::Inactive->label(),

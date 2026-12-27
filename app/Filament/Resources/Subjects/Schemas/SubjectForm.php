@@ -14,7 +14,7 @@ class SubjectForm
         return $schema
             ->components([
                 TextInput::make('name')
-                    ->label('Subject name')
+                    ->label(__('app.fields.subject_name'))
                     ->required()
                     ->maxLength(255)
                     ->scopedUnique(

@@ -50,7 +50,7 @@ class Schedule extends Model
                 || $group === null
                 || (string) $group->tenant_id !== (string) $tenant->getKey()
             ) {
-                throw new AuthorizationException('The teaching group must belong to the current tenant.');
+                throw new AuthorizationException(__('app.messages.errors.teaching_group_tenant'));
             }
 
             $validationErrors = $schedule->validationErrors();
@@ -85,15 +85,15 @@ class Schedule extends Model
             && filled($this->end_time)
             && Carbon::parse($this->end_time)->format('H:i:s') <= Carbon::parse($this->start_time)->format('H:i:s')
         ) {
-            $errors['end_time'] = 'The end time must be after the start time.';
+            $errors['end_time'] = __('app.messages.validation.end_time_after_start');
         }
 
         if (filled($this->starts_on) && filled($this->ends_on) && $this->ends_on->lt($this->starts_on)) {
-            $errors['ends_on'] = 'The end date must be on or after the start date.';
+            $errors['ends_on'] = __('app.messages.validation.end_date_on_or_after_start');
         }
 
         if ($this->recurrence === ScheduleRecurrence::Weekly && empty($this->weekdays)) {
-            $errors['weekdays'] = 'Select at least one weekday for a weekly schedule.';
+            $errors['weekdays'] = __('app.messages.validation.weekday_required');
         }
 
         return $errors;

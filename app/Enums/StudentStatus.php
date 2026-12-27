@@ -13,11 +13,11 @@ enum StudentStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Active => 'Active',
-            self::Inactive => 'Inactive',
-            self::Left => 'Left',
-            self::Transferred => 'Transferred',
-            self::Graduated => 'Graduated',
+            self::Active => __('app.enums.student_status.active'),
+            self::Inactive => __('app.enums.student_status.inactive'),
+            self::Left => __('app.enums.student_status.left'),
+            self::Transferred => __('app.enums.student_status.transferred'),
+            self::Graduated => __('app.enums.student_status.graduated'),
         };
     }
 }

@@ -17,7 +17,7 @@ class CancelEnrollment
             $tenant === null
             || (string) $enrollment->tenant_id !== (string) $tenant->getKey()
         ) {
-            throw new AuthorizationException('The enrollment must belong to the current tenant.');
+            throw new AuthorizationException(__('app.messages.errors.enrollment_tenant'));
         }
 
         if ($enrollment->status === EnrollmentStatus::Cancelled) {

@@ -10,8 +10,8 @@ enum ChargeType: string
     public function label(): string
     {
         return match ($this) {
-            self::Monthly => 'Monthly',
-            self::PerSession => 'Per session',
+            self::Monthly => __('app.enums.charge_type.monthly'),
+            self::PerSession => __('app.enums.charge_type.per_session'),
         };
     }
 }

@@ -53,22 +53,22 @@ class Material extends Model
             $type = $material->type;
 
             if (! $type instanceof MaterialType) {
-                throw new AuthorizationException('A material type is required.');
+                throw new AuthorizationException(__('app.messages.errors.material_type_required'));
             }
 
             if ($type === MaterialType::File && blank($material->file_path)) {
-                throw new AuthorizationException('A file is required for file materials.');
+                throw new AuthorizationException(__('app.messages.errors.file_required_for_file_materials'));
             }
 
             if ($type === MaterialType::Link && blank($material->external_url)) {
-                throw new AuthorizationException('A URL is required for link materials.');
+                throw new AuthorizationException(__('app.messages.errors.url_required_for_link_materials'));
             }
 
             if (
                 $type === MaterialType::Link
                 && filter_var($material->external_url, FILTER_VALIDATE_URL) === false
             ) {
-                throw new AuthorizationException('The external URL is invalid.');
+                throw new AuthorizationException(__('app.messages.errors.external_url_invalid'));
             }
 
             if ($type === MaterialType::File) {
@@ -87,7 +87,7 @@ class Material extends Model
                     ->where('user_id', $material->uploaded_by)
                     ->exists()
             ) {
-                throw new AuthorizationException('The uploader must belong to the current tenant.');
+                throw new AuthorizationException(__('app.messages.errors.uploader_tenant'));
             }
         });
 
@@ -166,7 +166,7 @@ class Material extends Model
             || (string) $this->tenant_id !== (string) $tenant->getKey()
             || (string) $assignedModel->getAttribute('tenant_id') !== (string) $tenant->getKey()
         ) {
-            throw new AuthorizationException('Assignments must belong to the current tenant.');
+            throw new AuthorizationException(__('app.messages.errors.assignments_tenant'));
         }
     }
 }

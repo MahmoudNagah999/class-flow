@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Attendances\Tables;
 
+use App\Enums\AttendanceStatus;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -19,6 +20,7 @@ class AttendancesTable
         return $table
             ->columns([
                 TextColumn::make('session.starts_at')
+                    ->label(__('app.fields.session'))
                     ->dateTime()
                     ->formatStateUsing(function (TextColumn $column, CarbonInterface|string|null $state): ?string {
                         if ($state === null) {
@@ -31,11 +33,14 @@ class AttendancesTable
                     })
                     ->sortable(),
                 TextColumn::make('enrollment.student.name')
-                    ->label('Student')
+                    ->label(__('app.fields.student'))
                     ->searchable(),
                 TextColumn::make('status')
-                    ->badge(),
+                    ->label(__('app.fields.status'))
+                    ->badge()
+                    ->formatStateUsing(fn (AttendanceStatus $state): string => $state->label()),
                 IconColumn::make('chargeable')
+                    ->label(__('app.fields.chargeable'))
                     ->boolean(),
             ])
             ->filters([

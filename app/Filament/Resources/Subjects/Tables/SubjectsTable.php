@@ -16,10 +16,11 @@ class SubjectsTable
         return $table
             ->columns([
                 TextColumn::make('name')
-                    ->label('Subject')
+                    ->label(__('app.fields.subject'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('created_at')
+                    ->label(__('app.fields.created_at'))
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),

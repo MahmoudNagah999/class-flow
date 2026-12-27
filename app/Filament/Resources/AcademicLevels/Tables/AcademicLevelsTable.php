@@ -16,14 +16,15 @@ class AcademicLevelsTable
         return $table
             ->columns([
                 TextColumn::make('name')
-                    ->label('Academic level')
+                    ->label(__('app.fields.academic_level'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('grades_count')
                     ->counts('grades')
-                    ->label('Grades')
+                    ->label(__('app.models.grade.plural'))
                     ->sortable(),
                 TextColumn::make('created_at')
+                    ->label(__('app.fields.created_at'))
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),

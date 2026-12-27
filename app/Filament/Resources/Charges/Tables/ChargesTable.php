@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Charges\Tables;
 
 use App\Enums\ChargeStatus;
+use App\Enums\ChargeType;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -16,20 +17,28 @@ class ChargesTable
     {
         return $table
             ->columns([
-                TextColumn::make('student.name')->label('Student')->searchable(),
-                TextColumn::make('charge_type')->badge(),
-                TextColumn::make('amount')->money('USD')->sortable(),
-                TextColumn::make('billing_period')->searchable(),
-                TextColumn::make('due_date')->date()->sortable(),
-                TextColumn::make('status')->badge()->sortable(),
-                TextColumn::make('created_at')->dateTime()->sortable(),
+                TextColumn::make('student.name')->label(__('app.fields.student'))->searchable(),
+                TextColumn::make('charge_type')
+                    ->label(__('app.fields.charge_type'))
+                    ->badge()
+                    ->formatStateUsing(fn (ChargeType $state): string => $state->label()),
+                TextColumn::make('amount')->label(__('app.fields.amount'))->money('USD')->sortable(),
+                TextColumn::make('billing_period')->label(__('app.fields.billing_period'))->searchable(),
+                TextColumn::make('due_date')->label(__('app.fields.due_date'))->date()->sortable(),
+                TextColumn::make('status')
+                    ->label(__('app.fields.status'))
+                    ->badge()
+                    ->formatStateUsing(fn (ChargeStatus $state): string => $state->label())
+                    ->sortable(),
+                TextColumn::make('created_at')->label(__('app.fields.created_at'))->dateTime()->sortable(),
             ])
             ->filters([
                 SelectFilter::make('status')
+                    ->label(__('app.fields.status'))
                     ->options([
-                        ChargeStatus::Valid->value => 'Valid',
-                        ChargeStatus::Cancelled->value => 'Cancelled',
-                        ChargeStatus::Void->value => 'Void',
+                        ChargeStatus::Valid->value => ChargeStatus::Valid->label(),
+                        ChargeStatus::Cancelled->value => ChargeStatus::Cancelled->label(),
+                        ChargeStatus::Void->value => ChargeStatus::Void->label(),
                     ]),
             ])
             ->recordActions([

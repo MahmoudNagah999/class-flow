@@ -22,18 +22,18 @@ class CreateMonthlyCharge
         $tenant = app(TenantContext::class)->current();
 
         if ($tenant === null || (string) $student->tenant_id !== (string) $tenant->getKey()) {
-            throw new AuthorizationException('The student must belong to the current tenant.');
+            throw new AuthorizationException(__('app.messages.errors.student_tenant'));
         }
 
         if ((float) $amount <= 0) {
-            throw new InvalidArgumentException('Charge amount must be greater than zero.');
+            throw new InvalidArgumentException(__('app.messages.errors.charge_amount_positive'));
         }
 
         if (
             ! is_string($billingPeriod)
             || preg_match('/\A\d{4}-(0[1-9]|1[0-2])\z/', $billingPeriod) !== 1
         ) {
-            throw new InvalidArgumentException('Billing period must be in YYYY-MM format with a valid month.');
+            throw new InvalidArgumentException(__('app.messages.validation.billing_period_format'));
         }
 
         return Charge::query()->create([

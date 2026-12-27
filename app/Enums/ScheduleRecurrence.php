@@ -10,8 +10,8 @@ enum ScheduleRecurrence: string
     public function label(): string
     {
         return match ($this) {
-            self::Daily => 'Daily',
-            self::Weekly => 'Weekly',
+            self::Daily => __('app.enums.schedule_recurrence.daily'),
+            self::Weekly => __('app.enums.schedule_recurrence.weekly'),
         };
     }
 }

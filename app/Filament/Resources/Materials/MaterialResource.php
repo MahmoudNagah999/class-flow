@@ -20,7 +20,15 @@ class MaterialResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
-    protected static ?string $navigationLabel = 'Materials';
+    public static function getModelLabel(): string
+    {
+        return __('app.models.material.singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('app.models.material.plural');
+    }
 
     public static function form(Schema $schema): Schema
     {

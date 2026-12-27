@@ -20,6 +20,16 @@ class ChargeResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
+    public static function getModelLabel(): string
+    {
+        return __('app.models.charge.singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('app.models.charge.plural');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return ChargeForm::configure($schema);

@@ -14,7 +14,7 @@ class AcademicLevelForm
         return $schema
             ->components([
                 TextInput::make('name')
-                    ->label('Academic level name')
+                    ->label(__('app.fields.academic_level_name'))
                     ->required()
                     ->maxLength(255)
                     ->scopedUnique(

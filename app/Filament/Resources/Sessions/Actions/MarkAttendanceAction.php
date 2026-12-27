@@ -26,7 +26,7 @@ class MarkAttendanceAction
     public static function make(): Action
     {
         return Action::make('markAttendance')
-            ->label('Mark attendance')
+            ->label(__('app.actions.mark_attendance'))
             ->visible(fn (Session $record): bool => $record->status !== SessionStatus::Cancelled)
             ->schema(fn (Session $record): array => self::schema($record))
             ->fillForm(fn (Session $record): array => self::formState($record))
@@ -60,7 +60,7 @@ class MarkAttendanceAction
 
                         if ($status === null) {
                             throw ValidationException::withMessages([
-                                $field => 'Choose a valid attendance status.',
+                                $field => __('app.messages.validation.choose_valid_attendance_status'),
                             ]);
                         }
 
@@ -71,7 +71,7 @@ class MarkAttendanceAction
 
                         if ($enrollment === null) {
                             throw ValidationException::withMessages([
-                                $field => 'This student is no longer eligible for attendance in this session.',
+                                $field => __('app.messages.validation.student_not_eligible'),
                             ]);
                         }
 
@@ -90,8 +90,8 @@ class MarkAttendanceAction
 
                 if ($markedCount === null) {
                     Notification::make()
-                        ->title('Attendance not marked')
-                        ->body('Cancelled sessions cannot have attendance marked.')
+                        ->title(__('app.messages.notifications.attendance_not_marked_title'))
+                        ->body(__('app.messages.notifications.cancelled_session_attendance'))
                         ->danger()
                         ->send();
 
@@ -100,19 +100,24 @@ class MarkAttendanceAction
 
                 if ($markedCount === 0) {
                     Notification::make()
-                        ->title('No attendance marked')
-                        ->body('Choose a status for at least one student.')
+                        ->title(__('app.messages.notifications.no_attendance_marked_title'))
+                        ->body(__('app.messages.notifications.choose_at_least_one_status'))
                         ->warning()
                         ->send();
 
                     return;
                 }
 
-                $studentLabel = $markedCount === 1 ? 'student' : 'students';
+                $studentLabel = $markedCount === 1
+                    ? __('app.messages.notifications.student')
+                    : __('app.messages.notifications.students');
 
                 Notification::make()
-                    ->title('Attendance saved')
-                    ->body("Attendance recorded for {$markedCount} {$studentLabel}.")
+                    ->title(__('app.messages.notifications.attendance_saved_title'))
+                    ->body(__('app.messages.notifications.attendance_recorded', [
+                        'count' => $markedCount,
+                        'students' => $studentLabel,
+                    ]))
                     ->success()
                     ->send();
             });
@@ -130,27 +135,27 @@ class MarkAttendanceAction
             fn (Enrollment $enrollment): bool => $enrollment->status === EnrollmentStatus::Active,
         )) {
             $schema[] = Placeholder::make('no_active_students')
-                ->content('There are no active students in this teaching group.');
+                ->content(__('app.messages.placeholders.no_active_students'));
         }
 
         if ($enrollments->isNotEmpty()) {
             $schema[] = Repeater::make('attendance')
-                ->label('Students')
+                ->label(__('app.models.student.plural'))
                 ->schema([
                     Hidden::make('enrollment_id')
                         ->required(),
                     TextInput::make('student_name')
-                        ->label('Student')
+                        ->label(__('app.fields.student'))
                         ->disabled()
                         ->dehydrated(false),
                     Select::make('status')
-                        ->label('Status')
+                        ->label(__('app.fields.status'))
                         ->options(collect(AttendanceStatus::cases())
                             ->mapWithKeys(fn (AttendanceStatus $status): array => [
                                 $status->value => $status->label(),
                             ])
                             ->all())
-                        ->placeholder('Not marked')
+                        ->placeholder(__('app.messages.placeholders.not_marked'))
                         ->nullable(),
                 ])
                 ->addable(false)

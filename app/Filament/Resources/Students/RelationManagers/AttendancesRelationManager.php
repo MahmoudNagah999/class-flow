@@ -14,6 +14,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 class AttendancesRelationManager extends RelationManager
 {
@@ -22,9 +23,11 @@ class AttendancesRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
+            ->modelLabel(__('app.models.attendance.singular'))
+            ->pluralModelLabel(__('app.models.attendance.plural'))
             ->columns([
                 TextColumn::make('session.starts_at')
-                    ->label('Session date')
+                    ->label(__('app.fields.session_date'))
                     ->date()
                     ->formatStateUsing(function (TextColumn $column, CarbonInterface|string|null $state): ?string {
                         if ($state === null) {
@@ -36,7 +39,7 @@ class AttendancesRelationManager extends RelationManager
                             ->translatedFormat($column->getTable()->getDefaultDateDisplayFormat());
                     }),
                 TextColumn::make('session.starts_at')
-                    ->label('Start time')
+                    ->label(__('app.fields.start_time'))
                     ->time()
                     ->formatStateUsing(function (TextColumn $column, CarbonInterface|string|null $state): ?string {
                         if ($state === null) {
@@ -48,18 +51,22 @@ class AttendancesRelationManager extends RelationManager
                             ->translatedFormat($column->getTable()->getDefaultTimeDisplayFormat());
                     }),
                 TextColumn::make('session.teachingGroup.name')
-                    ->label('Teaching group'),
+                    ->label(__('app.fields.teaching_group')),
                 TextColumn::make('status')
+                    ->label(__('app.fields.status'))
                     ->badge()
                     ->formatStateUsing(fn (AttendanceStatus $state): string => $state->label()),
                 IconColumn::make('chargeable')
+                    ->label(__('app.fields.chargeable'))
                     ->boolean(),
                 TextColumn::make('recorded_at')
+                    ->label(__('app.fields.recorded_at'))
                     ->dateTime()
                     ->sortable(),
             ])
             ->filters([
                 SelectFilter::make('status')
+                    ->label(__('app.fields.status'))
                     ->options([
                         AttendanceStatus::Present->value => AttendanceStatus::Present->label(),
                         AttendanceStatus::Late->value => AttendanceStatus::Late->label(),
@@ -67,7 +74,7 @@ class AttendancesRelationManager extends RelationManager
                         AttendanceStatus::Excused->value => AttendanceStatus::Excused->label(),
                     ]),
                 SelectFilter::make('teaching_group')
-                    ->label('Teaching group')
+                    ->label(__('app.fields.teaching_group'))
                     ->options(fn (): array => TeachingGroup::query()
                         ->orderBy('name')
                         ->pluck('name', 'id')
@@ -89,5 +96,10 @@ class AttendancesRelationManager extends RelationManager
                     'desc',
                 )
                 ->orderByDesc('attendances.id'));
+    }
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('app.relations.attendances');
     }
 }

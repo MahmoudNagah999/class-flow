@@ -37,7 +37,7 @@ class Enrollment extends Model
             $tenant = app(TenantContext::class)->current();
 
             if ($tenant === null) {
-                throw new AuthorizationException('A current tenant is required to save this enrollment.');
+                throw new AuthorizationException(__('app.messages.errors.current_tenant_save_enrollment'));
             }
 
             $student = Student::query()->find($enrollment->student_id);
@@ -49,7 +49,7 @@ class Enrollment extends Model
                 || (string) $student->tenant_id !== (string) $tenant->getKey()
                 || (string) $group->tenant_id !== (string) $tenant->getKey()
             ) {
-                throw new AuthorizationException('The student and teaching group must belong to the current tenant.');
+                throw new AuthorizationException(__('app.messages.errors.student_teaching_group_tenant'));
             }
         });
     }

@@ -20,6 +20,7 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
 
 class PaymentsRelationManager extends RelationManager
@@ -30,40 +31,53 @@ class PaymentsRelationManager extends RelationManager
     {
         return $schema->components([
             TextInput::make('amount')
+                ->label(__('app.fields.amount'))
                 ->required()
                 ->numeric()
                 ->minValue(0.01),
             Select::make('payment_method')
+                ->label(__('app.fields.payment_method'))
                 ->required()
                 ->default(PaymentMethod::Cash->value)
                 ->options(PaymentMethod::options()),
             Select::make('status')
+                ->label(__('app.fields.status'))
                 ->required()
                 ->default(PaymentStatus::Valid->value)
                 ->options([
-                    PaymentStatus::Valid->value => 'Valid',
-                    PaymentStatus::Cancelled->value => 'Cancelled',
-                    PaymentStatus::Void->value => 'Void',
+                    PaymentStatus::Valid->value => PaymentStatus::Valid->label(),
+                    PaymentStatus::Cancelled->value => PaymentStatus::Cancelled->label(),
+                    PaymentStatus::Void->value => PaymentStatus::Void->label(),
                 ])
                 ->hiddenOn('create'),
             DateTimePicker::make('received_at')
+                ->label(__('app.fields.received_at'))
                 ->required()
                 ->default(now())
                 ->timezone(fn (): ?string => app(TenantContext::class)->current()?->timezone),
-            TextInput::make('reference'),
-            Textarea::make('notes')->columnSpanFull(),
+            TextInput::make('reference')
+                ->label(__('app.fields.reference')),
+            Textarea::make('notes')
+                ->label(__('app.fields.notes'))
+                ->columnSpanFull(),
         ]);
     }
 
     public function table(Table $table): Table
     {
         return $table
+            ->modelLabel(__('app.models.payment.singular'))
+            ->pluralModelLabel(__('app.models.payment.plural'))
             ->recordTitleAttribute('amount')
             ->columns([
-                TextColumn::make('amount')->money('USD')->sortable(),
-                TextColumn::make('payment_method')->badge(),
-                TextColumn::make('reference'),
+                TextColumn::make('amount')->label(__('app.fields.amount'))->money('USD')->sortable(),
+                TextColumn::make('payment_method')
+                    ->label(__('app.fields.payment_method'))
+                    ->badge()
+                    ->formatStateUsing(fn (PaymentMethod $state): string => $state->label()),
+                TextColumn::make('reference')->label(__('app.fields.reference')),
                 TextColumn::make('received_at')
+                    ->label(__('app.fields.received_at'))
                     ->dateTime()
                     ->formatStateUsing(function (TextColumn $column, CarbonInterface|string|null $state): ?string {
                         if ($state === null) {
@@ -75,7 +89,11 @@ class PaymentsRelationManager extends RelationManager
                             ->translatedFormat($column->getTable()->getDefaultDateTimeDisplayFormat());
                     })
                     ->sortable(),
-                TextColumn::make('status')->badge()->sortable(),
+                TextColumn::make('status')
+                    ->label(__('app.fields.status'))
+                    ->badge()
+                    ->formatStateUsing(fn (PaymentStatus $state): string => $state->label())
+                    ->sortable(),
             ])
             ->headerActions([
                 CreateAction::make()
@@ -83,7 +101,7 @@ class PaymentsRelationManager extends RelationManager
                         $student = $livewire->getOwnerRecord();
 
                         if (! $student instanceof Student) {
-                            throw new InvalidArgumentException('Payments can only be created for a student.');
+                            throw new InvalidArgumentException(__('app.messages.errors.payments_only_for_student'));
                         }
 
                         return app(RecordPayment::class)->handle(
@@ -97,5 +115,10 @@ class PaymentsRelationManager extends RelationManager
                     }),
             ])
             ->recordActions([EditAction::make()]);
+    }
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('app.relations.payments');
     }
 }

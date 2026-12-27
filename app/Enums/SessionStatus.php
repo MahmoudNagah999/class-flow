@@ -11,9 +11,9 @@ enum SessionStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Scheduled => 'Scheduled',
-            self::Completed => 'Completed',
-            self::Cancelled => 'Cancelled',
+            self::Scheduled => __('app.enums.session_status.scheduled'),
+            self::Completed => __('app.enums.session_status.completed'),
+            self::Cancelled => __('app.enums.session_status.cancelled'),
         };
     }
 }

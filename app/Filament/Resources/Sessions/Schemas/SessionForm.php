@@ -23,7 +23,7 @@ class SessionForm
         return $schema
             ->components([
                 Select::make('teaching_group_id')
-                    ->label('Teaching group')
+                    ->label(__('app.fields.teaching_group'))
                     ->relationship('teachingGroup', 'name')
                     ->live()
                     ->afterStateUpdated(function (Set $set): void {
@@ -32,7 +32,7 @@ class SessionForm
                     })
                     ->required(),
                 Select::make('schedule_id')
-                    ->label('Schedule')
+                    ->label(__('app.fields.schedule'))
                     ->relationship(
                         name: 'schedule',
                         titleAttribute: 'name',
@@ -41,11 +41,12 @@ class SessionForm
                     )
                     ->getOptionLabelFromRecordUsing(fn (Schedule $record): string => sprintf(
                         '%s - %s %s',
-                        filled($record->name) ? $record->name : 'Unnamed schedule',
-                        $record->starts_on->format('M j, Y'),
+                        filled($record->name) ? $record->name : __('app.messages.labels.unnamed_schedule'),
+                        $record->starts_on->translatedFormat('M j, Y'),
                         $record->start_time,
                     )),
                 Select::make('type')
+                    ->label(__('app.fields.type'))
                     ->required()
                     ->default(SessionType::Regular->value)
                     ->options([
@@ -60,29 +61,31 @@ class SessionForm
                         }
                     }),
                 Select::make('original_session_id')
-                    ->label('Original session')
+                    ->label(__('app.fields.original_session'))
                     ->relationship(
                         name: 'originalSession',
                         titleAttribute: 'starts_at',
                         modifyQueryUsing: fn (Builder $query, Get $get): Builder => $query
                             ->where('teaching_group_id', $get('teaching_group_id')),
                     )
-                    ->getOptionLabelFromRecordUsing(fn (Session $record): string => sprintf(
-                        'Session - %s',
-                        $record->starts_at
+                    ->getOptionLabelFromRecordUsing(fn (Session $record): string => __('app.messages.labels.session_option', [
+                        'date' => $record->starts_at
                             ->timezone(app(TenantContext::class)->timezone())
-                            ->format('M j, Y g:i A'),
-                    ))
+                            ->translatedFormat('M j, Y g:i A'),
+                    ]))
                     ->visible(fn (Get $get): bool => $get('type') === SessionType::Makeup->value),
                 DateTimePicker::make('starts_at')
+                    ->label(__('app.fields.starts_at'))
                     ->timezone(fn (): ?string => app(TenantContext::class)->current()?->timezone)
                     ->seconds(false)
                     ->required(),
                 DateTimePicker::make('ends_at')
+                    ->label(__('app.fields.ends_at'))
                     ->timezone(fn (): ?string => app(TenantContext::class)->current()?->timezone)
                     ->seconds(false)
                     ->rules([self::sessionValidationRule('ends_at')]),
                 Select::make('status')
+                    ->label(__('app.fields.status'))
                     ->required()
                     ->default(SessionStatus::Scheduled->value)
                     ->options(fn (?Session $record): array => [

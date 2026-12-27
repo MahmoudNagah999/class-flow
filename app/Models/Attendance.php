@@ -60,11 +60,11 @@ class Attendance extends Model
                 || (string) $enrollment->tenant_id !== (string) $tenant->getKey()
                 || (string) $session->teaching_group_id !== (string) $enrollment->teaching_group_id
             ) {
-                throw new AuthorizationException('Attendance must use a session and enrollment from the same teaching group and tenant.');
+                throw new AuthorizationException(__('app.messages.errors.attendance_same_group_and_tenant'));
             }
 
             if (! $attendance->exists && $enrollment->status !== EnrollmentStatus::Active) {
-                throw new AuthorizationException('Attendance can only be recorded for an active enrollment.');
+                throw new AuthorizationException(__('app.messages.errors.attendance_active_enrollment'));
             }
 
             if (! $attendance->exists || $attendance->isDirty('status')) {

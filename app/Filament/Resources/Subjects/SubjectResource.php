@@ -20,6 +20,16 @@ class SubjectResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
+    public static function getModelLabel(): string
+    {
+        return __('app.models.subject.singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('app.models.subject.plural');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return SubjectForm::configure($schema);

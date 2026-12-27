@@ -11,9 +11,9 @@ enum SessionType: string
     public function label(): string
     {
         return match ($this) {
-            self::Regular => 'Regular',
-            self::Makeup => 'Makeup',
-            self::Extra => 'Extra',
+            self::Regular => __('app.enums.session_type.regular'),
+            self::Makeup => __('app.enums.session_type.makeup'),
+            self::Extra => __('app.enums.session_type.extra'),
         };
     }
 }

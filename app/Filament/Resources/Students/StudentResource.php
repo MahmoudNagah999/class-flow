@@ -25,6 +25,16 @@ class StudentResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
+    public static function getModelLabel(): string
+    {
+        return __('app.models.student.singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('app.models.student.plural');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return StudentForm::configure($schema);

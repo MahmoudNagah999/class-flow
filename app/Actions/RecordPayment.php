@@ -25,11 +25,11 @@ class RecordPayment
         $tenant = app(TenantContext::class)->current();
 
         if ($tenant === null || (string) $student->tenant_id !== (string) $tenant->getKey()) {
-            throw new AuthorizationException('The student must belong to the current tenant.');
+            throw new AuthorizationException(__('app.messages.errors.student_tenant'));
         }
 
         if ((float) $amount <= 0) {
-            throw new InvalidArgumentException('Payment amount must be greater than zero.');
+            throw new InvalidArgumentException(__('app.messages.errors.payment_amount_positive'));
         }
 
         $paymentMethod = $paymentMethod instanceof PaymentMethod
@@ -37,7 +37,7 @@ class RecordPayment
             : PaymentMethod::tryFrom((string) $paymentMethod);
 
         if ($paymentMethod === null) {
-            throw new InvalidArgumentException('Invalid payment method.');
+            throw new InvalidArgumentException(__('app.messages.validation.invalid_payment_method'));
         }
 
         $status = $status instanceof PaymentStatus
@@ -45,7 +45,7 @@ class RecordPayment
             : PaymentStatus::tryFrom((string) $status);
 
         if ($status === null) {
-            throw new InvalidArgumentException('Invalid payment status.');
+            throw new InvalidArgumentException(__('app.messages.validation.invalid_payment_status'));
         }
 
         return DB::transaction(fn (): Payment => Payment::query()->create([

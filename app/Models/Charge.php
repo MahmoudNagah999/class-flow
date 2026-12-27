@@ -39,7 +39,7 @@ class Charge extends Model
     {
         static::saving(function (Charge $charge): void {
             if ((float) $charge->amount <= 0) {
-                throw new InvalidArgumentException('Charge amount must be greater than zero.');
+                throw new InvalidArgumentException(__('app.messages.errors.charge_amount_positive'));
             }
 
             $tenant = app(TenantContext::class)->current();
@@ -50,7 +50,7 @@ class Charge extends Model
                 || $student === null
                 || (string) $student->tenant_id !== (string) $tenant->getKey()
             ) {
-                throw new AuthorizationException('The charge must belong to a student in the current tenant.');
+                throw new AuthorizationException(__('app.messages.errors.charge_student_tenant'));
             }
 
             foreach ([
@@ -67,7 +67,7 @@ class Charge extends Model
                 $record = $modelClass::query()->find($recordId);
 
                 if ($record === null || (string) $record->tenant_id !== (string) $tenant->getKey()) {
-                    throw new AuthorizationException('Charge references must belong to the current tenant.');
+                    throw new AuthorizationException(__('app.messages.errors.charge_references_tenant'));
                 }
             }
         });

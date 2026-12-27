@@ -20,7 +20,7 @@ class CreatePerSessionCharge
     ): ?Charge {
         if ($attendanceOrSession instanceof Session) {
             if ($enrollment === null) {
-                throw new InvalidArgumentException('An enrollment is required when creating from a session.');
+                throw new InvalidArgumentException(__('app.messages.errors.enrollment_required_from_session'));
             }
 
             $attendance = Attendance::query()
@@ -29,7 +29,7 @@ class CreatePerSessionCharge
                 ->first();
 
             if ($attendance === null) {
-                throw new InvalidArgumentException('No attendance record exists for this session and enrollment.');
+                throw new InvalidArgumentException(__('app.messages.errors.attendance_no_record'));
             }
         } else {
             $attendance = $attendanceOrSession;
@@ -37,7 +37,7 @@ class CreatePerSessionCharge
         }
 
         if ($enrollment === null) {
-            throw new InvalidArgumentException('The attendance must be linked to an enrollment.');
+            throw new InvalidArgumentException(__('app.messages.errors.attendance_enrollment_required'));
         }
 
         return DB::transaction(function () use ($attendance, $enrollment): ?Charge {

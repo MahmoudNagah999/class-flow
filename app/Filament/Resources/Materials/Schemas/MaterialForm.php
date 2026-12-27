@@ -20,20 +20,23 @@ class MaterialForm
         return $schema
             ->components([
                 TextInput::make('title')
+                    ->label(__('app.fields.title'))
                     ->required()
                     ->maxLength(255),
                 Textarea::make('description')
+                    ->label(__('app.fields.description'))
                     ->columnSpanFull(),
                 Select::make('type')
+                    ->label(__('app.fields.type'))
                     ->required()
                     ->live()
                     ->default(MaterialType::Link->value)
                     ->options([
-                        MaterialType::File->value => 'Uploaded file',
-                        MaterialType::Link->value => 'External link',
+                        MaterialType::File->value => MaterialType::File->label(),
+                        MaterialType::Link->value => MaterialType::Link->label(),
                     ]),
                 FileUpload::make('file_path')
-                    ->label('File')
+                    ->label(__('app.fields.file'))
                     ->disk('materials')
                     ->directory(function (): string {
                         $tenant = app(TenantContext::class)->current();
@@ -55,12 +58,12 @@ class MaterialForm
                     ->required()
                     ->visible(fn ($get): bool => $get('type') === MaterialType::File->value),
                 TextInput::make('external_url')
-                    ->label('External URL')
+                    ->label(__('app.fields.external_url'))
                     ->url()
                     ->required()
                     ->visible(fn ($get): bool => $get('type') === MaterialType::Link->value),
                 Select::make('teachingGroups')
-                    ->label('Teaching groups')
+                    ->label(__('app.fields.teaching_groups'))
                     ->multiple()
                     ->relationship(
                         name: 'teachingGroups',
@@ -75,7 +78,7 @@ class MaterialForm
                     ])
                     ->preload(),
                 Select::make('sessions')
-                    ->label('Sessions')
+                    ->label(__('app.fields.sessions'))
                     ->multiple()
                     ->relationship(
                         name: 'sessions',
@@ -87,13 +90,13 @@ class MaterialForm
                     )
                     ->getOptionLabelFromRecordUsing(fn (Session $record): string => $record->starts_at
                         ->timezone(app(TenantContext::class)->timezone())
-                        ->format('M j, Y g:i A'))
+                        ->translatedFormat('M j, Y g:i A'))
                     ->pivotData(fn (): array => [
                         'tenant_id' => app(TenantContext::class)->current()?->getKey(),
                     ])
                     ->preload(),
                 Toggle::make('is_archived')
-                    ->label('Archived'),
+                    ->label(__('app.fields.is_archived')),
             ]);
     }
 }

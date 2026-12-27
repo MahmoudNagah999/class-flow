@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\TeachingGroups\Tables;
 
+use App\Enums\GroupType;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -17,34 +18,48 @@ class TeachingGroupsTable
         return $table
             ->columns([
                 TextColumn::make('name')
+                    ->label(__('app.fields.name'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('subject.name')
+                    ->label(__('app.fields.subject'))
                     ->searchable()
                     ->toggleable(),
                 TextColumn::make('grade.name')
+                    ->label(__('app.fields.grade'))
                     ->searchable()
                     ->toggleable(),
                 TextColumn::make('group_type')
+                    ->label(__('app.fields.group_type'))
                     ->badge()
+                    ->formatStateUsing(fn (GroupType $state): string => $state->label())
                     ->sortable(),
                 TextColumn::make('default_price')
+                    ->label(__('app.fields.default_price'))
                     ->money('USD')
                     ->sortable(),
                 TextColumn::make('status')
+                    ->label(__('app.fields.status'))
                     ->badge()
+                    ->formatStateUsing(fn (?string $state): ?string => match ($state) {
+                        'active' => __('app.options.teaching_group_status.active'),
+                        'inactive' => __('app.options.teaching_group_status.inactive'),
+                        default => $state,
+                    })
                     ->sortable(),
             ])
             ->filters([
                 SelectFilter::make('group_type')
+                    ->label(__('app.fields.group_type'))
                     ->options([
-                        'group' => 'Group',
-                        'individual' => 'Individual',
+                        GroupType::Group->value => GroupType::Group->label(),
+                        GroupType::Individual->value => GroupType::Individual->label(),
                     ]),
                 SelectFilter::make('status')
+                    ->label(__('app.fields.status'))
                     ->options([
-                        'active' => 'Active',
-                        'inactive' => 'Inactive',
+                        'active' => __('app.options.teaching_group_status.active'),
+                        'inactive' => __('app.options.teaching_group_status.inactive'),
                     ]),
             ])
             ->recordActions([

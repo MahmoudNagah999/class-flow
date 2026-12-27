@@ -21,11 +21,13 @@ class AttendanceForm
         return $schema
             ->components([
                 Select::make('session_id')
+                    ->label(__('app.fields.session_id'))
                     ->relationship('session', 'id')
                     ->live()
                     ->afterStateUpdated(fn (Set $set) => $set('enrollment_id', null))
                     ->required(),
                 Select::make('enrollment_id')
+                    ->label(__('app.fields.enrollment_id'))
                     ->relationship(
                         name: 'enrollment',
                         titleAttribute: 'id',
@@ -54,6 +56,7 @@ class AttendanceForm
                     ->getOptionLabelFromRecordUsing(fn (Enrollment $record): string => $record->student->name)
                     ->required(),
                 Select::make('status')
+                    ->label(__('app.fields.status'))
                     ->required()
                     ->options([
                         AttendanceStatus::Present->value => AttendanceStatus::Present->label(),
@@ -62,6 +65,7 @@ class AttendanceForm
                         AttendanceStatus::Excused->value => AttendanceStatus::Excused->label(),
                     ]),
                 DateTimePicker::make('recorded_at')
+                    ->label(__('app.fields.recorded_at'))
                     ->seconds(false),
             ]);
     }

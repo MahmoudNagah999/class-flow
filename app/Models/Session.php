@@ -54,7 +54,7 @@ class Session extends Model
                 || $group === null
                 || (string) $group->tenant_id !== (string) $tenant->getKey()
             ) {
-                throw new AuthorizationException('The teaching group must belong to the current tenant.');
+                throw new AuthorizationException(__('app.messages.errors.teaching_group_tenant'));
             }
 
             if ($session->schedule_id !== null) {
@@ -64,7 +64,7 @@ class Session extends Model
                     $schedule === null
                     || (string) $schedule->teaching_group_id !== (string) $session->teaching_group_id
                 ) {
-                    throw new AuthorizationException('The schedule must belong to the same teaching group.');
+                    throw new AuthorizationException(__('app.messages.errors.schedule_same_teaching_group'));
                 }
             }
 
@@ -82,25 +82,25 @@ class Session extends Model
                     || (string) $originalSession->tenant_id !== (string) $tenant->getKey()
                 ) {
                     throw ValidationException::withMessages([
-                        'original_session_id' => 'The original session must belong to the same tenant.',
+                        'original_session_id' => __('app.messages.validation.original_session_same_tenant'),
                     ]);
                 }
 
                 if ($originalSession->is($session)) {
                     throw ValidationException::withMessages([
-                        'original_session_id' => 'A session cannot be its own original session.',
+                        'original_session_id' => __('app.messages.validation.session_cannot_be_own_original'),
                     ]);
                 }
 
                 if ((string) $originalSession->teaching_group_id !== (string) $session->teaching_group_id) {
                     throw ValidationException::withMessages([
-                        'original_session_id' => 'The original session must belong to the same teaching group.',
+                        'original_session_id' => __('app.messages.validation.original_session_same_group'),
                     ]);
                 }
 
                 if ($session->type !== SessionType::Makeup) {
                     throw ValidationException::withMessages([
-                        'original_session_id' => 'Only makeup sessions can reference an original session.',
+                        'original_session_id' => __('app.messages.validation.only_makeup_reference_original'),
                     ]);
                 }
             }
@@ -128,7 +128,7 @@ class Session extends Model
             && filled($this->ends_at)
             && Carbon::parse($this->ends_at)->lessThanOrEqualTo(Carbon::parse($this->starts_at))
         ) {
-            return ['ends_at' => 'The end time must be after the start time.'];
+            return ['ends_at' => __('app.messages.validation.end_time_after_start')];
         }
 
         return [];

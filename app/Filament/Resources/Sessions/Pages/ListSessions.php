@@ -15,17 +15,17 @@ class ListSessions extends ListRecords
     public function getTabs(): array
     {
         return [
-            'upcoming' => Tab::make('Upcoming')
+            'upcoming' => Tab::make(__('app.tabs.upcoming'))
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query
                     ->where('starts_at', '>=', now('UTC'))
                     ->orderBy('starts_at')
                     ->orderBy('id')),
-            'past' => Tab::make('Past')
+            'past' => Tab::make(__('app.tabs.past'))
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query
                     ->where('starts_at', '<', now('UTC'))
                     ->orderByDesc('starts_at')
                     ->orderByDesc('id')),
-            'all' => Tab::make('All'),
+            'all' => Tab::make(__('app.tabs.all')),
         ];
     }
 

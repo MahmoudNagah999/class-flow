@@ -26,10 +26,11 @@ class SessionsTable
         return $table
             ->columns([
                 TextColumn::make('teachingGroup.name')
-                    ->label('Teaching group')
+                    ->label(__('app.fields.teaching_group'))
                     ->sortable()
                     ->searchable(),
                 TextColumn::make('starts_at')
+                    ->label(__('app.fields.starts_at'))
                     ->dateTime()
                     ->formatStateUsing(function (TextColumn $column, CarbonInterface|string|null $state): ?string {
                         if ($state === null) {
@@ -42,6 +43,7 @@ class SessionsTable
                     })
                     ->sortable(),
                 TextColumn::make('ends_at')
+                    ->label(__('app.fields.ends_at'))
                     ->dateTime()
                     ->formatStateUsing(function (TextColumn $column, CarbonInterface|string|null $state): ?string {
                         if ($state === null) {
@@ -54,24 +56,27 @@ class SessionsTable
                     })
                     ->sortable(),
                 TextColumn::make('type')
+                    ->label(__('app.fields.type'))
                     ->badge()
                     ->formatStateUsing(fn (SessionType $state): string => $state->label())
                     ->sortable(),
                 TextColumn::make('status')
+                    ->label(__('app.fields.status'))
                     ->badge()
+                    ->formatStateUsing(fn (SessionStatus $state): string => $state->label())
                     ->sortable(),
             ])
             ->filters([
                 SelectFilter::make('teaching_group_id')
-                    ->label('Teaching group')
+                    ->label(__('app.fields.teaching_group'))
                     ->relationship('teachingGroup', 'name'),
                 Filter::make('date_range')
-                    ->label('Date range')
+                    ->label(__('app.filters.date_range'))
                     ->form([
                         DatePicker::make('from')
-                            ->label('From'),
+                            ->label(__('app.filters.from')),
                         DatePicker::make('until')
-                            ->label('Until'),
+                            ->label(__('app.filters.until')),
                     ])
                     ->query(function (Builder $query, array $data): Builder {
                         $timezone = app(TenantContext::class)->timezone();
@@ -99,7 +104,7 @@ class SessionsTable
                 MarkAttendanceAction::make(),
                 EditAction::make(),
                 Action::make('cancel')
-                    ->label('Cancel')
+                    ->label(__('app.actions.cancel'))
                     ->requiresConfirmation()
                     ->visible(fn (Session $record): bool => $record->status === SessionStatus::Scheduled)
                     ->action(fn (Session $record): Session => app(CancelSession::class)->handle($record)),

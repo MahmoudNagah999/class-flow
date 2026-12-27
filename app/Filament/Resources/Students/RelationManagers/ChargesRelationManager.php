@@ -17,6 +17,7 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
 
 class ChargesRelationManager extends RelationManager
@@ -27,44 +28,60 @@ class ChargesRelationManager extends RelationManager
     {
         return $schema->components([
             Select::make('charge_type')
+                ->label(__('app.fields.charge_type'))
                 ->required()
                 ->options([
-                    ChargeType::Monthly->value => 'Monthly',
-                    ChargeType::PerSession->value => 'Per session',
+                    ChargeType::Monthly->value => ChargeType::Monthly->label(),
+                    ChargeType::PerSession->value => ChargeType::PerSession->label(),
                 ])
                 ->hiddenOn('create')
                 ->disabledOn('edit'),
             TextInput::make('amount')
+                ->label(__('app.fields.amount'))
                 ->required()
                 ->numeric()
                 ->minValue(0.01),
             TextInput::make('billing_period')
+                ->label(__('app.fields.billing_period'))
                 ->required(fn (?Charge $record): bool => $record?->charge_type !== ChargeType::PerSession)
                 ->regex('/\A\d{4}-(0[1-9]|1[0-2])\z/'),
-            DatePicker::make('due_date'),
+            DatePicker::make('due_date')
+                ->label(__('app.fields.due_date')),
             Select::make('status')
+                ->label(__('app.fields.status'))
                 ->required()
                 ->default(ChargeStatus::Valid->value)
                 ->options([
-                    ChargeStatus::Valid->value => 'Valid',
-                    ChargeStatus::Cancelled->value => 'Cancelled',
-                    ChargeStatus::Void->value => 'Void',
+                    ChargeStatus::Valid->value => ChargeStatus::Valid->label(),
+                    ChargeStatus::Cancelled->value => ChargeStatus::Cancelled->label(),
+                    ChargeStatus::Void->value => ChargeStatus::Void->label(),
                 ])
                 ->hiddenOn('create'),
-            Textarea::make('description')->columnSpanFull(),
+            Textarea::make('description')
+                ->label(__('app.fields.description'))
+                ->columnSpanFull(),
         ]);
     }
 
     public function table(Table $table): Table
     {
         return $table
+            ->modelLabel(__('app.models.charge.singular'))
+            ->pluralModelLabel(__('app.models.charge.plural'))
             ->recordTitleAttribute('amount')
             ->columns([
-                TextColumn::make('charge_type')->badge(),
-                TextColumn::make('amount')->money('USD')->sortable(),
-                TextColumn::make('billing_period'),
-                TextColumn::make('due_date')->date(),
-                TextColumn::make('status')->badge()->sortable(),
+                TextColumn::make('charge_type')
+                    ->label(__('app.fields.charge_type'))
+                    ->badge()
+                    ->formatStateUsing(fn (ChargeType $state): string => $state->label()),
+                TextColumn::make('amount')->label(__('app.fields.amount'))->money('USD')->sortable(),
+                TextColumn::make('billing_period')->label(__('app.fields.billing_period')),
+                TextColumn::make('due_date')->label(__('app.fields.due_date'))->date(),
+                TextColumn::make('status')
+                    ->label(__('app.fields.status'))
+                    ->badge()
+                    ->formatStateUsing(fn (ChargeStatus $state): string => $state->label())
+                    ->sortable(),
             ])
             ->headerActions([
                 CreateAction::make()
@@ -72,7 +89,7 @@ class ChargesRelationManager extends RelationManager
                         $student = $livewire->getOwnerRecord();
 
                         if (! $student instanceof Student) {
-                            throw new InvalidArgumentException('Charges can only be created for a student.');
+                            throw new InvalidArgumentException(__('app.messages.errors.charges_only_for_student'));
                         }
 
                         return app(CreateMonthlyCharge::class)->handle(
@@ -85,5 +102,10 @@ class ChargesRelationManager extends RelationManager
                     }),
             ])
             ->recordActions([EditAction::make()]);
+    }
+
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('app.relations.charges');
     }
 }

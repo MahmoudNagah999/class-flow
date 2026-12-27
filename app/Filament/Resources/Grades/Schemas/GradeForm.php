@@ -15,13 +15,13 @@ class GradeForm
         return $schema
             ->components([
                 Select::make('academic_level_id')
-                    ->label('Academic level')
+                    ->label(__('app.fields.academic_level'))
                     ->relationship('academicLevel', 'name')
                     ->required()
                     ->searchable()
                     ->preload(),
                 TextInput::make('name')
-                    ->label('Grade name')
+                    ->label(__('app.fields.grade_name'))
                     ->required()
                     ->maxLength(255)
                     ->scopedUnique(

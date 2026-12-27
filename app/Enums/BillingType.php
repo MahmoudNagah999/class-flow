@@ -10,8 +10,8 @@ enum BillingType: string
     public function label(): string
     {
         return match ($this) {
-            self::PerSession => 'Per session',
-            self::Monthly => 'Monthly',
+            self::PerSession => __('app.enums.billing_type.per_session'),
+            self::Monthly => __('app.enums.billing_type.monthly'),
         };
     }
 }

@@ -16,14 +16,15 @@ class GradesTable
         return $table
             ->columns([
                 TextColumn::make('name')
-                    ->label('Grade')
+                    ->label(__('app.fields.grade'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('academicLevel.name')
-                    ->label('Academic level')
+                    ->label(__('app.fields.academic_level'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('created_at')
+                    ->label(__('app.fields.created_at'))
                     ->dateTime()
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),

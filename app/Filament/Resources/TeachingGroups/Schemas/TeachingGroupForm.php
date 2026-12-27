@@ -15,40 +15,45 @@ class TeachingGroupForm
         return $schema
             ->components([
                 TextInput::make('name')
+                    ->label(__('app.fields.name'))
                     ->required()
                     ->maxLength(255),
                 Select::make('subject_id')
-                    ->label('Subject')
+                    ->label(__('app.fields.subject'))
                     ->relationship('subject', 'name'),
                 Select::make('grade_id')
-                    ->label('Grade')
+                    ->label(__('app.fields.grade'))
                     ->relationship('grade', 'name'),
                 Select::make('group_type')
+                    ->label(__('app.fields.group_type'))
                     ->required()
                     ->default(GroupType::Group->value)
                     ->options([
-                        GroupType::Group->value => 'Group',
-                        GroupType::Individual->value => 'Individual',
+                        GroupType::Group->value => GroupType::Group->label(),
+                        GroupType::Individual->value => GroupType::Individual->label(),
                     ]),
                 Select::make('default_billing_type')
+                    ->label(__('app.fields.default_billing_type'))
                     ->required()
                     ->default(BillingType::PerSession->value)
                     ->options([
-                        BillingType::PerSession->value => 'Per session',
-                        BillingType::Monthly->value => 'Monthly',
+                        BillingType::PerSession->value => BillingType::PerSession->label(),
+                        BillingType::Monthly->value => BillingType::Monthly->label(),
                     ]),
                 TextInput::make('default_price')
+                    ->label(__('app.fields.default_price'))
                     ->required()
                     ->numeric()
                     ->minValue(0)
                     ->default(0)
                     ->prefix('$'),
                 Select::make('status')
+                    ->label(__('app.fields.status'))
                     ->required()
                     ->default('active')
                     ->options([
-                        'active' => 'Active',
-                        'inactive' => 'Inactive',
+                        'active' => __('app.options.teaching_group_status.active'),
+                        'inactive' => __('app.options.teaching_group_status.inactive'),
                     ]),
             ]);
     }

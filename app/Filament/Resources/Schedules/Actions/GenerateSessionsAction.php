@@ -16,22 +16,22 @@ class GenerateSessionsAction
     public static function make(): Action
     {
         return Action::make('generateSessions')
-            ->label('Generate sessions')
+            ->label(__('app.actions.generate_sessions'))
             ->schema([
                 DatePicker::make('from')
-                    ->label('From'),
+                    ->label(__('app.filters.from')),
                 DatePicker::make('through')
-                    ->label('Through'),
+                    ->label(__('app.filters.through')),
             ])
             ->disabled(fn (Schedule $record): bool => $record->status !== ScheduleStatus::Active)
             ->tooltip(fn (Schedule $record): ?string => $record->status !== ScheduleStatus::Active
-                ? 'This schedule is inactive and cannot generate sessions.'
+                ? __('app.messages.notifications.schedule_inactive')
                 : null)
             ->action(function (Schedule $record, array $data): void {
                 if ($record->status !== ScheduleStatus::Active) {
                     Notification::make()
-                        ->title('Sessions not generated')
-                        ->body('This schedule is inactive and cannot generate sessions.')
+                        ->title(__('app.messages.notifications.sessions_not_generated_title'))
+                        ->body(__('app.messages.notifications.schedule_inactive'))
                         ->warning()
                         ->send();
 
@@ -42,8 +42,10 @@ class GenerateSessionsAction
 
                 if ($validationErrors !== []) {
                     Notification::make()
-                        ->title('Sessions not generated')
-                        ->body('This schedule is invalid: '.implode(' ', $validationErrors))
+                        ->title(__('app.messages.notifications.sessions_not_generated_title'))
+                        ->body(__('app.messages.notifications.schedule_invalid', [
+                            'errors' => implode(' ', $validationErrors),
+                        ]))
                         ->danger()
                         ->send();
 
@@ -65,8 +67,10 @@ class GenerateSessionsAction
                     ->count();
 
                 Notification::make()
-                    ->title('Session generation complete')
-                    ->body("Created {$newlyCreatedCount} new sessions.")
+                    ->title(__('app.messages.notifications.session_generation_complete_title'))
+                    ->body(__('app.messages.notifications.sessions_created', [
+                        'count' => $newlyCreatedCount,
+                    ]))
                     ->success()
                     ->send();
             });

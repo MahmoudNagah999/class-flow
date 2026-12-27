@@ -25,7 +25,7 @@ class EnrollStudent
         $tenant = app(TenantContext::class)->current();
 
         if ($tenant === null) {
-            throw new AuthorizationException('The student and teaching group must belong to the current tenant.');
+            throw new AuthorizationException(__('app.messages.errors.student_teaching_group_tenant'));
         }
 
         return DB::transaction(function () use ($student, $group, $billingType, $agreedPrice, $enrolledAt, $tenant): Enrollment {
@@ -40,14 +40,14 @@ class EnrollStudent
                 || (string) $lockedStudent->tenant_id !== (string) $tenant->getKey()
                 || (string) $currentGroup->tenant_id !== (string) $tenant->getKey()
             ) {
-                throw new AuthorizationException('The student and teaching group must belong to the current tenant.');
+                throw new AuthorizationException(__('app.messages.errors.student_teaching_group_tenant'));
             }
 
             $price = $agreedPrice ?? $currentGroup->default_price;
 
             if (! is_numeric($price) || (float) $price < 0) {
                 throw ValidationException::withMessages([
-                    'agreed_price' => 'The agreed price must be a non-negative number.',
+                    'agreed_price' => __('app.messages.validation.agreed_price_non_negative'),
                 ]);
             }
 
@@ -56,7 +56,7 @@ class EnrollStudent
                 : BillingType::tryFrom((string) ($billingType ?? $currentGroup->default_billing_type->value));
 
             if ($billingType === null) {
-                throw new InvalidArgumentException('Invalid billing type.');
+                throw new InvalidArgumentException(__('app.messages.validation.invalid_billing_type'));
             }
 
             $activeEnrollmentExists = Enrollment::query()
@@ -66,7 +66,7 @@ class EnrollStudent
                 ->exists();
 
             if ($activeEnrollmentExists) {
-                throw new InvalidArgumentException('The student is already actively enrolled in this teaching group.');
+                throw new InvalidArgumentException(__('app.messages.validation.already_enrolled'));
             }
 
             return Enrollment::query()->create([

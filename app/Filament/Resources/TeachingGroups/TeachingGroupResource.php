@@ -22,6 +22,16 @@ class TeachingGroupResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
+    public static function getModelLabel(): string
+    {
+        return __('app.models.teaching_group.singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('app.models.teaching_group.plural');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return TeachingGroupForm::configure($schema);

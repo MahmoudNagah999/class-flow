@@ -10,8 +10,8 @@ enum GroupType: string
     public function label(): string
     {
         return match ($this) {
-            self::Group => 'Group',
-            self::Individual => 'Individual',
+            self::Group => __('app.enums.group_type.group'),
+            self::Individual => __('app.enums.group_type.individual'),
         };
     }
 }

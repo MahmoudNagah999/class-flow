@@ -29,7 +29,7 @@ class Grade extends Model
                 || (string) $level->tenant_id !== (string) $tenant->getKey()
                 || ($grade->exists && (string) $grade->tenant_id !== (string) $tenant->getKey())
             ) {
-                throw new AuthorizationException('The grade must belong to an academic level in the current tenant.');
+                throw new AuthorizationException(__('app.messages.errors.grade_academic_level_tenant'));
             }
         });
     }

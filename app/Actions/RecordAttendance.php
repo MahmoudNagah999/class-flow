@@ -21,14 +21,14 @@ class RecordAttendance
             : AttendanceStatus::tryFrom((string) $status);
 
         if ($status === null) {
-            throw new \InvalidArgumentException('Invalid attendance status.');
+            throw new \InvalidArgumentException(__('app.messages.validation.invalid_attendance_status'));
         }
 
         if (
             (string) $session->teaching_group_id !== (string) $enrollment->teaching_group_id
             || (string) $session->tenant_id !== (string) $enrollment->tenant_id
         ) {
-            throw new AuthorizationException('Attendance must use a session and enrollment from the same teaching group.');
+            throw new AuthorizationException(__('app.messages.errors.attendance_same_group'));
         }
 
         return Attendance::query()->updateOrCreate(

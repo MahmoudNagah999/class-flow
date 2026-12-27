@@ -15,13 +15,13 @@ enum PaymentMethod: string
     public function label(): string
     {
         return match ($this) {
-            self::Cash => 'Cash',
-            self::BankTransfer => 'Bank transfer',
-            self::Card => 'Card',
-            self::MobileWallet => 'Mobile wallet',
-            self::InstaPay => 'InstaPay',
-            self::VodafoneCash => 'Vodafone Cash',
-            self::Other => 'Other',
+            self::Cash => __('app.enums.payment_method.cash'),
+            self::BankTransfer => __('app.enums.payment_method.bank_transfer'),
+            self::Card => __('app.enums.payment_method.card'),
+            self::MobileWallet => __('app.enums.payment_method.mobile_wallet'),
+            self::InstaPay => __('app.enums.payment_method.insta_pay'),
+            self::VodafoneCash => __('app.enums.payment_method.vodafone_cash'),
+            self::Other => __('app.enums.payment_method.other'),
         };
     }
 

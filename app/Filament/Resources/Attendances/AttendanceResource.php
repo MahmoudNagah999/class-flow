@@ -20,6 +20,16 @@ class AttendanceResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
+    public static function getModelLabel(): string
+    {
+        return __('app.models.attendance.singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('app.models.attendance.plural');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return AttendanceForm::configure($schema);

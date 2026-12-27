@@ -27,7 +27,7 @@ class GenerateSessions
 
         if ($throughDate < $fromDate) {
             throw ValidationException::withMessages([
-                'through' => 'The end date must be on or after the start date.',
+                'through' => __('app.messages.validation.end_date_on_or_after_start'),
             ]);
         }
 

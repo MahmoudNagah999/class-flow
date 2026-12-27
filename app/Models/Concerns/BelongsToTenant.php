@@ -19,13 +19,13 @@ trait BelongsToTenant
             $tenant = app(TenantContext::class)->current();
 
             if ($tenant === null) {
-                throw new AuthorizationException('A current tenant is required to create this record.');
+                throw new AuthorizationException(__('app.messages.errors.current_tenant_create'));
             }
 
             $tenantId = $model->getAttribute('tenant_id');
 
             if ($tenantId !== null && (string) $tenantId !== (string) $tenant->getKey()) {
-                throw new AuthorizationException('Records cannot be created for another tenant.');
+                throw new AuthorizationException(__('app.messages.errors.records_create_other_tenant'));
             }
 
             $model->setAttribute('tenant_id', $tenant->getKey());
@@ -54,7 +54,7 @@ trait BelongsToTenant
 
         if (! $model->exists) {
             if ($tenant === null) {
-                throw new AuthorizationException('A current tenant is required to save this record.');
+                throw new AuthorizationException(__('app.messages.errors.current_tenant_save'));
             }
 
             return;
@@ -69,7 +69,7 @@ trait BelongsToTenant
             || (string) $recordTenantId !== (string) $tenantId
             || (string) $originalTenantId !== (string) $tenantId
         ) {
-            throw new AuthorizationException('This record does not belong to the current tenant.');
+            throw new AuthorizationException(__('app.messages.errors.record_tenant'));
         }
     }
 }
