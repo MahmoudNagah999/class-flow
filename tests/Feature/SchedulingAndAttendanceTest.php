@@ -647,6 +647,60 @@ it('uses the tenant day for dashboard session ranges', function (): void {
     $this->travelBack();
 });
 
+it('lists todays sessions in start time order regardless of creation order', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-12-24 12:00:00', 'UTC'));
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+
+    $afternoonSession = Session::query()->create([
+        'teaching_group_id' => $group->getKey(),
+        'starts_at' => '2026-12-24 15:00:00',
+    ]);
+    $morningSession = Session::query()->create([
+        'teaching_group_id' => $group->getKey(),
+        'starts_at' => '2026-12-24 09:00:00',
+    ]);
+    $middaySession = Session::query()->create([
+        'teaching_group_id' => $group->getKey(),
+        'starts_at' => '2026-12-24 12:00:00',
+    ]);
+
+    Livewire::test(TodaySessions::class)
+        ->assertCanSeeTableRecords([$morningSession, $middaySession, $afternoonSession], inOrder: true);
+
+    $this->travelBack();
+});
+
+it("does not show another tenant's sessions for today", function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-12-24 12:00:00', 'UTC'));
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    app(TenantContext::class)->setCurrent($user->tenant);
+    $group = TeachingGroup::factory()->create();
+    $session = Session::query()->create([
+        'teaching_group_id' => $group->getKey(),
+        'starts_at' => '2026-12-24 09:00:00',
+    ]);
+
+    $otherUser = User::factory()->create();
+    app(TenantContext::class)->setCurrent($otherUser->tenant);
+    $otherGroup = TeachingGroup::factory()->create();
+    $otherSession = Session::query()->create([
+        'teaching_group_id' => $otherGroup->getKey(),
+        'starts_at' => '2026-12-24 10:00:00',
+    ]);
+
+    app(TenantContext::class)->setCurrent($user->tenant);
+
+    Livewire::test(TodaySessions::class)
+        ->assertCanSeeTableRecords([$session])
+        ->assertCanNotSeeTableRecords([$otherSession]);
+
+    $this->travelBack();
+});
+
 it('does not generate sessions for an existing invalid schedule', function (): void {
     $user = User::factory()->create();
     app(TenantContext::class)->setCurrent($user->tenant);
