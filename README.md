@@ -104,8 +104,9 @@ php artisan serve
 - Filament platform panel: <http://localhost:8000/platform>
 - Health of the panels: the login pages are covered by the feature test suite
 
-The application timezone is controlled by `APP_TIMEZONE` (defaults to `Africa/Cairo`);
-locales are controlled by `APP_LOCALE`, `APP_FALLBACK_LOCALE`, and `APP_FAKER_LOCALE`.
+The application timezone is controlled by `APP_TIMEZONE` (set to `UTC`); session times are
+stored in UTC and each workspace has its own timezone. Locales are controlled by
+`APP_LOCALE`, `APP_FALLBACK_LOCALE`, and `APP_FAKER_LOCALE`.
 
 ## Testing
 
