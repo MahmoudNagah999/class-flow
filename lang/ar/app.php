@@ -3,8 +3,8 @@
 return [
     'models' => [
         'academic_level' => [
-            'singular' => 'المستوى الدراسي',
-            'plural' => 'المستويات الدراسية',
+            'singular' => 'المرحلة الدراسية',
+            'plural' => 'المراحل الدراسية',
         ],
         'attendance' => [
             'singular' => 'الحضور',
@@ -52,8 +52,9 @@ return [
         ],
     ],
     'fields' => [
-        'academic_level' => 'المستوى الدراسي',
-        'academic_level_name' => 'اسم المستوى الدراسي',
+        'academic_level' => 'المرحلة الدراسية',
+        'academic_level_name_ar' => 'اسم المرحلة بالعربية',
+        'academic_level_name_en' => 'اسم المرحلة بالإنجليزية',
         'address' => 'العنوان البريدي',
         'agreed_price' => 'السعر المتفق عليه',
         'amount' => 'المبلغ',
@@ -78,7 +79,8 @@ return [
         'file' => 'الملف',
         'gender' => 'الجنس',
         'grade' => 'الصف الدراسي',
-        'grade_name' => 'اسم الصف الدراسي',
+        'grade_name_ar' => 'اسم الصف بالعربية',
+        'grade_name_en' => 'اسم الصف بالإنجليزية',
         'group_type' => 'نوع المجموعة',
         'interval' => 'الفاصل الزمني',
         'is_archived' => 'مؤرشف',
@@ -96,6 +98,7 @@ return [
         'recurrence' => 'التكرار',
         'reference' => 'المرجع',
         'schedule' => 'الجدول',
+        'sort_order' => 'الترتيب الدراسي',
         'session' => 'الحصة',
         'session_date' => 'تاريخ الحصة',
         'session_id' => 'معرّف الحصة',
@@ -251,8 +254,6 @@ return [
             'enrollment_tenant' => 'يجب أن ينتمي التسجيل إلى مساحة العمل الحالية.',
             'external_url_invalid' => 'الرابط الخارجي غير صالح.',
             'file_required_for_file_materials' => 'يلزم وجود ملف للمواد من نوع ملف.',
-            'grade_academic_level_tenant' => 'يجب أن ينتمي الصف الدراسي إلى مستوى دراسي في مساحة العمل الحالية.',
-            'grade_tenant' => 'يجب أن ينتمي الصف الدراسي إلى مساحة العمل الحالية.',
             'material_type_required' => 'يلزم تحديد نوع المادة.',
             'payment_amount_positive' => 'يجب أن يكون مبلغ الدفعة أكبر من صفر.',
             'payment_student_tenant' => 'يجب أن تنتمي الدفعة إلى طالب في مساحة العمل الحالية.',

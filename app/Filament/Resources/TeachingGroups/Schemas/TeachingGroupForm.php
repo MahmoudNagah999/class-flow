@@ -7,6 +7,7 @@ use App\Enums\GroupType;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Builder;
 
 class TeachingGroupForm
 {
@@ -23,7 +24,11 @@ class TeachingGroupForm
                     ->relationship('subject', 'name'),
                 Select::make('grade_id')
                     ->label(__('app.fields.grade'))
-                    ->relationship('grade', 'name'),
+                    ->relationship(
+                        'grade',
+                        app()->getLocale() === 'ar' ? 'name_ar' : 'name_en',
+                        fn (Builder $query): Builder => $query->orderBy('sort_order'),
+                    ),
                 Select::make('group_type')
                     ->label(__('app.fields.group_type'))
                     ->required()

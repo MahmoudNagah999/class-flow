@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Filament\Resources\Grades\Pages;
+namespace App\Filament\Platform\Resources\Grades\Pages;
 
-use App\Filament\Resources\Grades\GradeResource;
+use App\Filament\Platform\Resources\Grades\GradeResource;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 

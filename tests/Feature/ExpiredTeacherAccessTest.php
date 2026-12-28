@@ -7,11 +7,9 @@ use App\Filament\Widgets\AttendanceOverview;
 use App\Filament\Widgets\DashboardStats;
 use App\Filament\Widgets\FinancialOverview;
 use App\Filament\Widgets\TodaySessions;
-use App\Models\AcademicLevel;
 use App\Models\Attendance;
 use App\Models\Charge;
 use App\Models\Enrollment;
-use App\Models\Grade;
 use App\Models\Material;
 use App\Models\Payment;
 use App\Models\Plan;
@@ -144,13 +142,11 @@ it('blocks every resource page and download while the workspace is blocked', fun
     ]);
 
     $records = [
-        'academic-levels' => AcademicLevel::factory()->create(),
         'attendances' => Attendance::factory()->create([
             'session_id' => $session->getKey(),
             'enrollment_id' => $enrollment->getKey(),
         ]),
         'charges' => Charge::factory()->create(),
-        'grades' => Grade::factory()->create(),
         'materials' => Material::factory()->create(),
         'payments' => Payment::factory()->create(),
         'schedules' => Schedule::factory()->create(['teaching_group_id' => $teachingGroup->getKey()]),

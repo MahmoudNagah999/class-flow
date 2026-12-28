@@ -5,7 +5,7 @@ use App\Models\Grade;
 use App\Models\Subject;
 use App\Models\User;
 use App\Tenancy\TenantContext;
-use Illuminate\Auth\Access\AuthorizationException;
+use Database\Seeders\AcademicStructureSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -22,16 +22,22 @@ it('manages subject names uniquely within one tenant', function (): void {
         ->toThrow(QueryException::class);
 });
 
-it('scopes academic levels and grades to the current tenant', function (): void {
+it('shares academic levels and grades globally across tenants', function (): void {
     $user = User::factory()->create();
     $otherUser = User::factory()->create();
     $context = app(TenantContext::class);
     $context->setCurrent($user->tenant);
 
-    $level = AcademicLevel::query()->create(['name' => 'Secondary']);
+    $level = AcademicLevel::factory()->create([
+        'name_ar' => 'ثانوي',
+        'name_en' => 'Secondary',
+        'sort_order' => 3,
+    ]);
     $grade = Grade::query()->create([
         'academic_level_id' => $level->getKey(),
-        'name' => 'Grade 10',
+        'name_ar' => 'أولى ثانوي',
+        'name_en' => 'Secondary 1',
+        'sort_order' => 1,
     ]);
 
     expect(AcademicLevel::query()->count())->toBe(1)
@@ -39,39 +45,58 @@ it('scopes academic levels and grades to the current tenant', function (): void 
 
     $context->setCurrent($otherUser->tenant);
 
-    expect(AcademicLevel::query()->count())->toBe(0)
-        ->and(Grade::query()->count())->toBe(0)
-        ->and(fn () => $grade->update(['name' => 'Changed']))
-        ->toThrow(AuthorizationException::class);
+    expect(AcademicLevel::query()->count())->toBe(1)
+        ->and(Grade::query()->count())->toBe(1)
+        ->and($grade->update(['name_en' => 'Secondary One']))->toBeTrue();
 });
 
-it('prevents duplicate grades within the same tenant and level', function (): void {
-    $user = User::factory()->create();
-    app(TenantContext::class)->setCurrent($user->tenant);
-
-    $level = AcademicLevel::query()->create(['name' => 'Primary']);
+it('prevents duplicate global grades within one academic level', function (): void {
+    $level = AcademicLevel::factory()->create();
     Grade::query()->create([
         'academic_level_id' => $level->getKey(),
-        'name' => 'Grade 1',
+        'name_ar' => 'أولى ابتدائي',
+        'name_en' => 'Primary 1',
+        'sort_order' => 1,
     ]);
 
     expect(fn () => Grade::query()->create([
         'academic_level_id' => $level->getKey(),
-        'name' => 'Grade 1',
+        'name_ar' => 'أولى ابتدائي',
+        'name_en' => 'Primary 1',
+        'sort_order' => 1,
     ]))->toThrow(QueryException::class);
 });
 
-it('prevents a grade from linking to another tenant academic level', function (): void {
-    $user = User::factory()->create();
-    $otherUser = User::factory()->create();
-    $context = app(TenantContext::class);
-    $context->setCurrent($otherUser->tenant);
-    $otherLevel = AcademicLevel::query()->create(['name' => 'Secondary']);
+it('seeds the global academic structure idempotently and in school order', function (): void {
+    $this->seed(AcademicStructureSeeder::class);
+    $this->seed(AcademicStructureSeeder::class);
 
-    $context->setCurrent($user->tenant);
+    expect(AcademicLevel::query()->orderBy('sort_order')->get(['name_ar', 'name_en'])->toArray())
+        ->toBe([
+            ['name_ar' => 'ابتدائي', 'name_en' => 'Primary'],
+            ['name_ar' => 'إعدادي', 'name_en' => 'Preparatory'],
+            ['name_ar' => 'ثانوي', 'name_en' => 'Secondary'],
+        ])
+        ->and(Grade::query()->count())->toBe(12);
 
-    expect(fn () => Grade::query()->create([
-        'academic_level_id' => $otherLevel->getKey(),
-        'name' => 'Grade 10',
-    ]))->toThrow(AuthorizationException::class);
+    expect(Grade::query()
+        ->with('academicLevel')
+        ->orderBy('academic_level_id')
+        ->orderBy('sort_order')
+        ->get()
+        ->map(fn (Grade $grade): array => [$grade->name_ar, $grade->name_en])
+        ->all())->toBe([
+            ['أولى ابتدائي', 'Primary 1'],
+            ['تانية ابتدائي', 'Primary 2'],
+            ['تالتة ابتدائي', 'Primary 3'],
+            ['رابعة ابتدائي', 'Primary 4'],
+            ['خامسة ابتدائي', 'Primary 5'],
+            ['سادسة ابتدائي', 'Primary 6'],
+            ['أولى إعدادي', 'Preparatory 1'],
+            ['تانية إعدادي', 'Preparatory 2'],
+            ['تالتة إعدادي', 'Preparatory 3'],
+            ['أولى ثانوي', 'Secondary 1'],
+            ['تانية ثانوي', 'Secondary 2'],
+            ['تالتة ثانوي', 'Secondary 3'],
+        ]);
 });

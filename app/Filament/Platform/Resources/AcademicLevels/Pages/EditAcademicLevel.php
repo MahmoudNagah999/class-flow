@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Filament\Resources\AcademicLevels\Pages;
+namespace App\Filament\Platform\Resources\AcademicLevels\Pages;
 
-use App\Filament\Resources\AcademicLevels\AcademicLevelResource;
+use App\Filament\Platform\Resources\AcademicLevels\AcademicLevelResource;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 

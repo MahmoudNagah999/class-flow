@@ -20,7 +20,9 @@ class GradeFactory extends Factory
     {
         return [
             'academic_level_id' => AcademicLevel::factory(),
-            'name' => fake()->unique()->word(),
+            'name_ar' => fake()->unique()->word(),
+            'name_en' => fake()->unique()->word(),
+            'sort_order' => 1,
         ];
     }
 }

@@ -49,13 +49,6 @@ class TeachingGroup extends Model
                 }
             }
 
-            if ($group->grade_id !== null) {
-                $grade = Grade::query()->find($group->grade_id);
-
-                if ($grade === null || (string) $grade->tenant_id !== (string) $tenant->getKey()) {
-                    throw new AuthorizationException(__('app.messages.errors.grade_tenant'));
-                }
-            }
         });
     }
 

@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Filament\Resources\Grades;
+namespace App\Filament\Platform\Resources\Grades;
 
-use App\Filament\Resources\Grades\Pages\CreateGrade;
-use App\Filament\Resources\Grades\Pages\EditGrade;
-use App\Filament\Resources\Grades\Pages\ListGrades;
-use App\Filament\Resources\Grades\Schemas\GradeForm;
-use App\Filament\Resources\Grades\Tables\GradesTable;
+use App\Filament\Platform\Resources\Grades\Pages\CreateGrade;
+use App\Filament\Platform\Resources\Grades\Pages\EditGrade;
+use App\Filament\Platform\Resources\Grades\Pages\ListGrades;
+use App\Filament\Platform\Resources\Grades\Schemas\GradeForm;
+use App\Filament\Platform\Resources\Grades\Tables\GradesTable;
 use App\Models\Grade;
 use BackedEnum;
 use Filament\Resources\Resource;

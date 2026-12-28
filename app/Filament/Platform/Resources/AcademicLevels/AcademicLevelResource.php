@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Filament\Resources\AcademicLevels;
+namespace App\Filament\Platform\Resources\AcademicLevels;
 
-use App\Filament\Resources\AcademicLevels\Pages\CreateAcademicLevel;
-use App\Filament\Resources\AcademicLevels\Pages\EditAcademicLevel;
-use App\Filament\Resources\AcademicLevels\Pages\ListAcademicLevels;
-use App\Filament\Resources\AcademicLevels\Schemas\AcademicLevelForm;
-use App\Filament\Resources\AcademicLevels\Tables\AcademicLevelsTable;
+use App\Filament\Platform\Resources\AcademicLevels\Pages\CreateAcademicLevel;
+use App\Filament\Platform\Resources\AcademicLevels\Pages\EditAcademicLevel;
+use App\Filament\Platform\Resources\AcademicLevels\Pages\ListAcademicLevels;
+use App\Filament\Platform\Resources\AcademicLevels\Schemas\AcademicLevelForm;
+use App\Filament\Platform\Resources\AcademicLevels\Tables\AcademicLevelsTable;
 use App\Models\AcademicLevel;
 use BackedEnum;
 use Filament\Resources\Resource;

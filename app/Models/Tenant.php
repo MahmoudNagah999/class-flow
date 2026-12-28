@@ -49,22 +49,6 @@ class Tenant extends Model
     }
 
     /**
-     * @return HasMany<AcademicLevel, $this>
-     */
-    public function academicLevels(): HasMany
-    {
-        return $this->hasMany(AcademicLevel::class);
-    }
-
-    /**
-     * @return HasMany<Grade, $this>
-     */
-    public function grades(): HasMany
-    {
-        return $this->hasMany(Grade::class);
-    }
-
-    /**
      * @return HasOne<Subscription, $this>
      */
     public function subscription(): HasOne
