@@ -15,10 +15,10 @@ class SetLocale
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $locale = $request->session()->get('locale', config('app.locale', 'en'));
+        $locale = $request->session()->get('locale', config('app.locale', 'ar'));
 
         if (! in_array($locale, ['en', 'ar'], true)) {
-            $locale = 'en';
+            $locale = 'ar';
         }
 
         app()->setLocale($locale);
