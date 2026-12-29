@@ -107,6 +107,7 @@ return [
         'status' => 'الحالة',
         'student' => 'الطالب',
         'student_id' => 'معرّف الطالب',
+        'students' => 'الطلاب',
         'subject' => 'المادة',
         'subject_name' => 'اسم المادة',
         'subject_name_ar' => 'اسم المادة بالعربية',
@@ -138,6 +139,7 @@ return [
     'actions' => [
         'cancel' => 'إلغاء',
         'cancel_enrollment' => 'إلغاء التسجيل',
+        'create_student' => 'إنشاء طالب جديد',
         'download' => 'تنزيل',
         'generate_sessions' => 'إنشاء الحصص',
         'mark_attendance' => 'تسجيل الحضور',
@@ -243,6 +245,7 @@ return [
             'current_tenant_save' => 'يلزم وجود مساحة عمل حالية لحفظ هذا السجل.',
             'current_tenant_save_enrollment' => 'يلزم وجود مساحة عمل حالية لحفظ هذا التسجيل.',
             'current_tenant_save_teaching_group' => 'يلزم وجود مساحة عمل حالية لحفظ هذه المجموعة التعليمية.',
+            'enrollment_failed' => 'تعذر تسجيل الطالب في المجموعة التعليمية.',
             'enrollment_required_from_session' => 'يلزم تحديد تسجيل عند الإنشاء من حصة.',
             'enrollment_tenant' => 'يجب أن ينتمي التسجيل إلى مساحة العمل الحالية.',
             'external_url_invalid' => 'الرابط الخارجي غير صالح.',
@@ -263,6 +266,7 @@ return [
         ],
         'labels' => [
             'session_option' => 'حصة - :date',
+            'student_option' => ':name - :phone',
             'unnamed_schedule' => 'جدول بدون اسم',
         ],
         'notifications' => [
@@ -291,6 +295,7 @@ return [
             'choose_valid_attendance_status' => 'اختر حالة حضور صالحة.',
             'end_date_on_or_after_start' => 'يجب أن يكون تاريخ الانتهاء في تاريخ البدء أو بعده.',
             'end_time_after_start' => 'يجب أن يكون وقت الانتهاء بعد وقت البدء.',
+            'individual_group_single_student' => 'يمكن أن تحتوي المجموعة الفردية على طالب واحد فقط.',
             'invalid_attendance_status' => 'حالة الحضور غير صالحة.',
             'invalid_billing_type' => 'نوع الفوترة غير صالح.',
             'invalid_payment_method' => 'طريقة الدفع غير صالحة.',
@@ -298,6 +303,7 @@ return [
             'only_makeup_reference_original' => 'يمكن للحصص التعويضية فقط الإشارة إلى حصة أصلية.',
             'original_session_same_group' => 'يجب أن تنتمي الحصة الأصلية إلى المجموعة التعليمية نفسها.',
             'original_session_same_tenant' => 'يجب أن تنتمي الحصة الأصلية إلى مساحة العمل نفسها.',
+            'select_active_student' => 'اختر طلاباً نشطين من مساحة العمل الحالية.',
             'select_student' => 'اختر طالباً من مساحة العمل الحالية.',
             'select_teaching_group' => 'اختر مجموعة تعليمية من مساحة العمل الحالية.',
             'session_cannot_be_own_original' => 'لا يمكن أن تكون الحصة أصل نفسها.',

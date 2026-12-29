@@ -107,6 +107,7 @@ return [
         'status' => 'Status',
         'student' => 'Student',
         'student_id' => 'Student id',
+        'students' => 'Students',
         'subject' => 'Subject',
         'subject_name' => 'Subject name',
         'subject_name_ar' => 'Subject name (Arabic)',
@@ -138,6 +139,7 @@ return [
     'actions' => [
         'cancel' => 'Cancel',
         'cancel_enrollment' => 'Cancel enrollment',
+        'create_student' => 'Create new student',
         'download' => 'Download',
         'generate_sessions' => 'Generate sessions',
         'mark_attendance' => 'Mark attendance',
@@ -243,6 +245,7 @@ return [
             'current_tenant_save' => 'A current tenant is required to save this record.',
             'current_tenant_save_enrollment' => 'A current tenant is required to save this enrollment.',
             'current_tenant_save_teaching_group' => 'A current tenant is required to save this teaching group.',
+            'enrollment_failed' => 'The student could not be enrolled in the teaching group.',
             'enrollment_required_from_session' => 'An enrollment is required when creating from a session.',
             'enrollment_tenant' => 'The enrollment must belong to the current tenant.',
             'external_url_invalid' => 'The external URL is invalid.',
@@ -263,6 +266,7 @@ return [
         ],
         'labels' => [
             'session_option' => 'Session - :date',
+            'student_option' => ':name - :phone',
             'unnamed_schedule' => 'Unnamed schedule',
         ],
         'notifications' => [
@@ -291,6 +295,7 @@ return [
             'choose_valid_attendance_status' => 'Choose a valid attendance status.',
             'end_date_on_or_after_start' => 'The end date must be on or after the start date.',
             'end_time_after_start' => 'The end time must be after the start time.',
+            'individual_group_single_student' => 'An individual group can only have one student.',
             'invalid_attendance_status' => 'Invalid attendance status.',
             'invalid_billing_type' => 'Invalid billing type.',
             'invalid_payment_method' => 'Invalid payment method.',
@@ -298,6 +303,7 @@ return [
             'only_makeup_reference_original' => 'Only makeup sessions can reference an original session.',
             'original_session_same_group' => 'The original session must belong to the same teaching group.',
             'original_session_same_tenant' => 'The original session must belong to the same tenant.',
+            'select_active_student' => 'Select active students from this tenant.',
             'select_student' => 'Select a student from this tenant.',
             'select_teaching_group' => 'Select a teaching group from this tenant.',
             'session_cannot_be_own_original' => 'A session cannot be its own original session.',

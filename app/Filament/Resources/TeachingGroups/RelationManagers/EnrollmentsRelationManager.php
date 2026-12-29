@@ -6,6 +6,7 @@ use App\Actions\CancelEnrollment;
 use App\Actions\EnrollStudent;
 use App\Enums\BillingType;
 use App\Enums\EnrollmentStatus;
+use App\Filament\Resources\Students\Schemas\StudentForm;
 use App\Models\Enrollment;
 use App\Models\Student;
 use App\Models\TeachingGroup;
@@ -32,12 +33,14 @@ class EnrollmentsRelationManager extends RelationManager
     {
         return $schema
             ->components([
-                Select::make('student_id')
-                    ->label(__('app.fields.student'))
-                    ->relationship('student', 'name')
-                    ->searchable()
-                    ->required()
-                    ->disabled(fn (?Enrollment $record): bool => $record !== null),
+                StudentForm::configureCreateOption(
+                    Select::make('student_id')
+                        ->label(__('app.fields.student'))
+                        ->relationship('student', 'name')
+                        ->searchable()
+                        ->required()
+                        ->disabled(fn (?Enrollment $record): bool => $record !== null),
+                ),
                 Select::make('billing_type')
                     ->label(__('app.fields.billing_type'))
                     ->default(function (): ?string {

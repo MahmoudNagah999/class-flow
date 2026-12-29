@@ -4,8 +4,13 @@ namespace App\Filament\Resources\TeachingGroups\Schemas;
 
 use App\Enums\BillingType;
 use App\Enums\GroupType;
+use App\Enums\StudentStatus;
+use App\Filament\Resources\Students\Schemas\StudentForm;
+use App\Models\Student;
+use Closure;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -45,6 +50,46 @@ class TeachingGroupForm
                         GroupType::Group->value => GroupType::Group->label(),
                         GroupType::Individual->value => GroupType::Individual->label(),
                     ]),
+                StudentForm::configureCreateOption(
+                    Select::make('students')
+                        ->label(__('app.fields.students'))
+                        ->multiple()
+                        ->searchable()
+                        ->visibleOn('create')
+                        ->getSearchResultsUsing(fn (string $search): array => StudentForm::searchActiveStudentOptions($search))
+                        ->getOptionLabelUsing(fn (mixed $value): ?string => StudentForm::activeStudentOptionLabel($value))
+                        ->getOptionLabelsUsing(fn (array $values): array => StudentForm::activeStudentOptionLabels($values))
+                        ->rules([
+                            fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
+                                $studentIds = array_values(array_filter(
+                                    (array) $value,
+                                    static fn (mixed $id): bool => filled($id),
+                                ));
+
+                                if (
+                                    $get('group_type') === GroupType::Individual->value
+                                    && count($studentIds) > 1
+                                ) {
+                                    $fail(__('app.messages.validation.individual_group_single_student'));
+
+                                    return;
+                                }
+
+                                if ($studentIds === []) {
+                                    return;
+                                }
+
+                                $activeStudentCount = Student::query()
+                                    ->whereKey($studentIds)
+                                    ->where('status', StudentStatus::Active)
+                                    ->count();
+
+                                if ($activeStudentCount !== count(array_unique($studentIds))) {
+                                    $fail(__('app.messages.validation.select_active_student'));
+                                }
+                            },
+                        ]),
+                ),
                 Select::make('default_billing_type')
                     ->label(__('app.fields.default_billing_type'))
                     ->required()
