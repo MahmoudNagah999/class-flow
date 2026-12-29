@@ -18,7 +18,9 @@ class SessionResource extends Resource
 {
     protected static ?string $model = Session::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCalendarDays;
+
+    protected static ?int $navigationSort = 40;
 
     public static function getModelLabel(): string
     {

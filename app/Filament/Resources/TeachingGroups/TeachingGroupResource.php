@@ -20,7 +20,9 @@ class TeachingGroupResource extends Resource
 {
     protected static ?string $model = TeachingGroup::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserGroup;
+
+    protected static ?int $navigationSort = 20;
 
     public static function getModelLabel(): string
     {

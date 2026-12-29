@@ -18,7 +18,9 @@ class ChargeResource extends Resource
 {
     protected static ?string $model = Charge::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCreditCard;
+
+    protected static ?int $navigationSort = 80;
 
     public static function getModelLabel(): string
     {
