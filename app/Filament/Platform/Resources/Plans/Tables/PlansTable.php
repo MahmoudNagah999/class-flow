@@ -3,6 +3,7 @@
 namespace App\Filament\Platform\Resources\Plans\Tables;
 
 use App\Filament\Platform\Resources\Plans\Actions\DeactivatePlanAction;
+use App\Support\Currency;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
@@ -18,7 +19,7 @@ class PlansTable
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('price')
-                    ->numeric(decimalPlaces: 2)
+                    ->formatStateUsing(fn (mixed $state): ?string => Currency::format($state))
                     ->sortable(),
                 TextColumn::make('duration_days')
                     ->label('Duration (days)')

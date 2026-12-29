@@ -11,6 +11,8 @@ use Filament\Widgets\ChartWidget;
 
 class FinancialOverview extends ChartWidget
 {
+    protected static ?int $sort = 3;
+
     protected ?string $pollingInterval = '60s';
 
     public static function canView(): bool

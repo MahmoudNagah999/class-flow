@@ -5,6 +5,7 @@ namespace App\Filament\Platform\Resources\Teachers\RelationManagers;
 use App\Enums\PaymentMethod;
 use App\Models\SubscriptionPayment;
 use App\Models\User;
+use App\Support\Currency;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -53,7 +54,7 @@ class PaymentsRelationManager extends RelationManager
                 TextColumn::make('plan.name')
                     ->label('Plan'),
                 TextColumn::make('amount')
-                    ->numeric(decimalPlaces: 2),
+                    ->formatStateUsing(fn (mixed $state): ?string => Currency::format($state)),
                 TextColumn::make('method')
                     ->badge()
                     ->formatStateUsing(fn (PaymentMethod $state): string => $state->label()),

@@ -9,6 +9,7 @@ use App\Enums\EnrollmentStatus;
 use App\Models\Enrollment;
 use App\Models\Student;
 use App\Models\TeachingGroup;
+use App\Support\Currency;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Actions\EditAction;
@@ -57,7 +58,8 @@ class EnrollmentsRelationManager extends RelationManager
                     ->label(__('app.fields.agreed_price'))
                     ->required()
                     ->numeric()
-                    ->minValue(0),
+                    ->minValue(0)
+                    ->prefix(fn (): string => Currency::symbol()),
             ]);
     }
 
@@ -77,7 +79,7 @@ class EnrollmentsRelationManager extends RelationManager
                     ->formatStateUsing(fn (BillingType $state): string => $state->label()),
                 TextColumn::make('agreed_price')
                     ->label(__('app.fields.agreed_price'))
-                    ->money('USD')
+                    ->formatStateUsing(fn (mixed $state): ?string => Currency::format($state))
                     ->sortable(),
                 TextColumn::make('status')
                     ->label(__('app.fields.status'))

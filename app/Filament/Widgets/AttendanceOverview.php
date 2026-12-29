@@ -11,6 +11,8 @@ use Filament\Widgets\ChartWidget;
 
 class AttendanceOverview extends ChartWidget
 {
+    protected static ?int $sort = 4;
+
     protected ?string $pollingInterval = '60s';
 
     public static function canView(): bool

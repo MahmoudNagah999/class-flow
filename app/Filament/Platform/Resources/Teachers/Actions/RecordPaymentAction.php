@@ -7,6 +7,7 @@ use App\Enums\PaymentMethod;
 use App\Models\Plan;
 use App\Models\SubscriptionPayment;
 use App\Models\User;
+use App\Support\Currency;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
@@ -48,7 +49,7 @@ class RecordPaymentAction
             ->orderBy('name')
             ->get()
             ->mapWithKeys(fn (Plan $plan): array => [
-                $plan->getKey() => "{$plan->name} ({$plan->duration_days} days, {$plan->price})",
+                $plan->getKey() => "{$plan->name} ({$plan->duration_days} days, ".Currency::format($plan->price).')',
             ])
             ->all();
     }
@@ -76,6 +77,7 @@ class RecordPaymentAction
                     ->numeric()
                     ->required()
                     ->minValue(0.01)
+                    ->prefix(fn (): string => Currency::symbol())
                     ->default(fn (User $record): ?string => $record->subscription()?->plan?->price),
                 Select::make('method')
                     ->label('Payment method')

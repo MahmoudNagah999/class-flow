@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Payments\Tables;
 
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Support\Currency;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -19,7 +20,10 @@ class PaymentsTable
         return $table
             ->columns([
                 TextColumn::make('student.name')->label(__('app.fields.student'))->searchable(),
-                TextColumn::make('amount')->label(__('app.fields.amount'))->money('USD')->sortable(),
+                TextColumn::make('amount')
+                    ->label(__('app.fields.amount'))
+                    ->formatStateUsing(fn (mixed $state): ?string => Currency::format($state))
+                    ->sortable(),
                 TextColumn::make('payment_method')
                     ->label(__('app.fields.payment_method'))
                     ->badge()

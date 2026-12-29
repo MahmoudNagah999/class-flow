@@ -7,6 +7,7 @@ use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Models\Payment;
 use App\Models\Student;
+use App\Support\Currency;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -34,7 +35,8 @@ class PaymentsRelationManager extends RelationManager
                 ->label(__('app.fields.amount'))
                 ->required()
                 ->numeric()
-                ->minValue(0.01),
+                ->minValue(0.01)
+                ->prefix(fn (): string => Currency::symbol()),
             Select::make('payment_method')
                 ->label(__('app.fields.payment_method'))
                 ->required()
@@ -70,7 +72,10 @@ class PaymentsRelationManager extends RelationManager
             ->pluralModelLabel(__('app.models.payment.plural'))
             ->recordTitleAttribute('amount')
             ->columns([
-                TextColumn::make('amount')->label(__('app.fields.amount'))->money('USD')->sortable(),
+                TextColumn::make('amount')
+                    ->label(__('app.fields.amount'))
+                    ->formatStateUsing(fn (mixed $state): ?string => Currency::format($state))
+                    ->sortable(),
                 TextColumn::make('payment_method')
                     ->label(__('app.fields.payment_method'))
                     ->badge()

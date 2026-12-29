@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Payments\Schemas;
 
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Support\Currency;
 use App\Tenancy\TenantContext;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
@@ -42,7 +43,8 @@ class PaymentForm
                     ->label(__('app.fields.amount'))
                     ->required()
                     ->numeric()
-                    ->minValue(0.01),
+                    ->minValue(0.01)
+                    ->prefix(fn (): string => Currency::symbol()),
                 DateTimePicker::make('received_at')
                     ->label(__('app.fields.received_at'))
                     ->required()

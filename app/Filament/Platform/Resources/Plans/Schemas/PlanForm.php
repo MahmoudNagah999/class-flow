@@ -2,6 +2,7 @@
 
 namespace App\Filament\Platform\Resources\Plans\Schemas;
 
+use App\Support\Currency;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Schema;
@@ -20,7 +21,8 @@ class PlanForm
                     ->label('Price')
                     ->numeric()
                     ->required()
-                    ->minValue(0),
+                    ->minValue(0)
+                    ->prefix(fn (): string => Currency::symbol()),
                 TextInput::make('duration_days')
                     ->label('Duration (days)')
                     ->numeric()

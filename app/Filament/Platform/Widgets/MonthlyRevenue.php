@@ -3,6 +3,7 @@
 namespace App\Filament\Platform\Widgets;
 
 use App\Models\SubscriptionPayment;
+use App\Support\Currency;
 use Carbon\CarbonImmutable;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
@@ -28,7 +29,7 @@ class MonthlyRevenue extends StatsOverviewWidget
     protected function getStats(): array
     {
         return [
-            Stat::make('Revenue this month', number_format($this->monthRevenue(), 2))
+            Stat::make('Revenue this month', Currency::format($this->monthRevenue()))
                 ->description($this->monthStart()->format('F Y').' ('.self::TIMEZONE.')')
                 ->color('success'),
             Stat::make('Payments this month', $this->monthPaymentCount())

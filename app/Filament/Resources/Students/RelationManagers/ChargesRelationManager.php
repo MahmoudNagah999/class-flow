@@ -7,6 +7,7 @@ use App\Enums\ChargeStatus;
 use App\Enums\ChargeType;
 use App\Models\Charge;
 use App\Models\Student;
+use App\Support\Currency;
 use Filament\Actions\CreateAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
@@ -40,7 +41,8 @@ class ChargesRelationManager extends RelationManager
                 ->label(__('app.fields.amount'))
                 ->required()
                 ->numeric()
-                ->minValue(0.01),
+                ->minValue(0.01)
+                ->prefix(fn (): string => Currency::symbol()),
             TextInput::make('billing_period')
                 ->label(__('app.fields.billing_period'))
                 ->required(fn (?Charge $record): bool => $record?->charge_type !== ChargeType::PerSession)
@@ -74,7 +76,10 @@ class ChargesRelationManager extends RelationManager
                     ->label(__('app.fields.charge_type'))
                     ->badge()
                     ->formatStateUsing(fn (ChargeType $state): string => $state->label()),
-                TextColumn::make('amount')->label(__('app.fields.amount'))->money('USD')->sortable(),
+                TextColumn::make('amount')
+                    ->label(__('app.fields.amount'))
+                    ->formatStateUsing(fn (mixed $state): ?string => Currency::format($state))
+                    ->sortable(),
                 TextColumn::make('billing_period')->label(__('app.fields.billing_period')),
                 TextColumn::make('due_date')->label(__('app.fields.due_date'))->date(),
                 TextColumn::make('status')

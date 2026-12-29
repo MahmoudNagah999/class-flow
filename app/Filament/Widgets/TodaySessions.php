@@ -14,6 +14,10 @@ use Illuminate\Database\Eloquent\Builder;
 
 class TodaySessions extends TableWidget
 {
+    protected static ?int $sort = 2;
+
+    protected int|string|array $columnSpan = 'full';
+
     public static function canView(): bool
     {
         return ! app(SubscriptionAccess::class)->isBlocked();

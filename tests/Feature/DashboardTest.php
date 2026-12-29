@@ -1,14 +1,31 @@
 <?php
 
 use App\Enums\StudentStatus;
+use App\Filament\Widgets\AttendanceOverview;
 use App\Filament\Widgets\DashboardStats;
+use App\Filament\Widgets\FinancialOverview;
+use App\Filament\Widgets\TodaySessions;
 use App\Models\Student;
 use App\Models\User;
 use App\Tenancy\TenantContext;
+use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
+
+it('orders the dashboard widgets with the stats row first and the sessions table full width', function (): void {
+    $widgets = array_values(Filament::getPanel('app')->getWidgets());
+
+    expect($widgets)->toBe([
+        DashboardStats::class,
+        TodaySessions::class,
+        FinancialOverview::class,
+        AttendanceOverview::class,
+    ]);
+
+    expect((new TodaySessions)->getColumnSpan())->toBe('full');
+});
 
 it('switches the dashboard locale and stores it in the session', function (): void {
     $response = $this->post('/locale/ar');

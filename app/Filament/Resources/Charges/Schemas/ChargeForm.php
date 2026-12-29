@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Charges\Schemas;
 use App\Enums\ChargeStatus;
 use App\Enums\ChargeType;
 use App\Models\Charge;
+use App\Support\Currency;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -46,7 +47,8 @@ class ChargeForm
                     ->label(__('app.fields.amount'))
                     ->required()
                     ->numeric()
-                    ->minValue(0.01),
+                    ->minValue(0.01)
+                    ->prefix(fn (): string => Currency::symbol()),
                 TextInput::make('billing_period')
                     ->label(__('app.fields.billing_period'))
                     ->placeholder('2026-12')

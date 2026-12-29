@@ -8,6 +8,7 @@ use App\Models\Enrollment;
 use App\Models\Payment;
 use App\Models\Session;
 use App\Models\Student;
+use App\Support\Currency;
 use App\Tenancy\SubscriptionAccess;
 use App\Tenancy\TenantContext;
 use Carbon\CarbonImmutable;
@@ -16,6 +17,8 @@ use Filament\Widgets\StatsOverviewWidget\Stat;
 
 class DashboardStats extends StatsOverviewWidget
 {
+    protected static ?int $sort = 1;
+
     public static function canView(): bool
     {
         return ! app(SubscriptionAccess::class)->isBlocked();
@@ -57,7 +60,7 @@ class DashboardStats extends StatsOverviewWidget
                 ->color('success'),
             Stat::make(__('dashboard.today_sessions'), $todaySessions)
                 ->color('info'),
-            Stat::make(__('dashboard.outstanding_balance'), number_format($validCharges - $validPayments, 2)),
+            Stat::make(__('dashboard.outstanding_balance'), Currency::format($validCharges - $validPayments)),
         ];
     }
 }

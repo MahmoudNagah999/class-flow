@@ -3,6 +3,9 @@
 namespace App\Filament\Resources\TeachingGroups\Tables;
 
 use App\Enums\GroupType;
+use App\Models\AcademicLevel;
+use App\Models\Grade;
+use App\Support\Currency;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -10,6 +13,7 @@ use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class TeachingGroupsTable
 {
@@ -28,6 +32,26 @@ class TeachingGroupsTable
                 TextColumn::make(app()->getLocale() === 'ar' ? 'grade.name_ar' : 'grade.name_en')
                     ->label(__('app.fields.grade'))
                     ->searchable()
+                    ->sortable(query: function (Builder $query, string $direction): Builder {
+                        $direction = strtolower($direction) === 'desc' ? 'desc' : 'asc';
+
+                        return $query
+                            ->orderBy(
+                                AcademicLevel::query()
+                                    ->join('grades', 'grades.academic_level_id', '=', 'academic_levels.id')
+                                    ->whereColumn('grades.id', 'teaching_groups.grade_id')
+                                    ->select('academic_levels.sort_order')
+                                    ->limit(1),
+                                $direction,
+                            )
+                            ->orderBy(
+                                Grade::query()
+                                    ->whereColumn('grades.id', 'teaching_groups.grade_id')
+                                    ->select('grades.sort_order')
+                                    ->limit(1),
+                                $direction,
+                            );
+                    })
                     ->toggleable(),
                 TextColumn::make('group_type')
                     ->label(__('app.fields.group_type'))
@@ -36,7 +60,7 @@ class TeachingGroupsTable
                     ->sortable(),
                 TextColumn::make('default_price')
                     ->label(__('app.fields.default_price'))
-                    ->money('USD')
+                    ->formatStateUsing(fn (mixed $state): ?string => Currency::format($state))
                     ->sortable(),
                 TextColumn::make('status')
                     ->label(__('app.fields.status'))

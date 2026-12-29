@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Charges\Tables;
 
 use App\Enums\ChargeStatus;
 use App\Enums\ChargeType;
+use App\Support\Currency;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -22,7 +23,10 @@ class ChargesTable
                     ->label(__('app.fields.charge_type'))
                     ->badge()
                     ->formatStateUsing(fn (ChargeType $state): string => $state->label()),
-                TextColumn::make('amount')->label(__('app.fields.amount'))->money('USD')->sortable(),
+                TextColumn::make('amount')
+                    ->label(__('app.fields.amount'))
+                    ->formatStateUsing(fn (mixed $state): ?string => Currency::format($state))
+                    ->sortable(),
                 TextColumn::make('billing_period')->label(__('app.fields.billing_period'))->searchable(),
                 TextColumn::make('due_date')->label(__('app.fields.due_date'))->date()->sortable(),
                 TextColumn::make('status')
