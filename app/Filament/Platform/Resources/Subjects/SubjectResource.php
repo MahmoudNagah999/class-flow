@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Filament\Resources\Subjects;
+namespace App\Filament\Platform\Resources\Subjects;
 
-use App\Filament\Resources\Subjects\Pages\CreateSubject;
-use App\Filament\Resources\Subjects\Pages\EditSubject;
-use App\Filament\Resources\Subjects\Pages\ListSubjects;
-use App\Filament\Resources\Subjects\Schemas\SubjectForm;
-use App\Filament\Resources\Subjects\Tables\SubjectsTable;
+use App\Filament\Platform\Resources\Subjects\Pages\CreateSubject;
+use App\Filament\Platform\Resources\Subjects\Pages\EditSubject;
+use App\Filament\Platform\Resources\Subjects\Pages\ListSubjects;
+use App\Filament\Platform\Resources\Subjects\Schemas\SubjectForm;
+use App\Filament\Platform\Resources\Subjects\Tables\SubjectsTable;
 use App\Models\Subject;
 use BackedEnum;
 use Filament\Resources\Resource;

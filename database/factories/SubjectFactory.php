@@ -18,7 +18,8 @@ class SubjectFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => fake()->unique()->words(2, true),
+            'name_ar' => fake()->unique()->words(2, true),
+            'name_en' => fake()->unique()->words(2, true),
         ];
     }
 }

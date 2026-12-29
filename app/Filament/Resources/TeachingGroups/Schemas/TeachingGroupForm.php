@@ -21,7 +21,15 @@ class TeachingGroupForm
                     ->maxLength(255),
                 Select::make('subject_id')
                     ->label(__('app.fields.subject'))
-                    ->relationship('subject', 'name'),
+                    ->relationship(
+                        'subject',
+                        app()->getLocale() === 'ar' ? 'name_ar' : 'name_en',
+                        fn (Builder $query): Builder => $query->orderBy(
+                            app()->getLocale() === 'ar' ? 'name_ar' : 'name_en',
+                        ),
+                    )
+                    ->searchable()
+                    ->preload(),
                 Select::make('grade_id')
                     ->label(__('app.fields.grade'))
                     ->relationship(

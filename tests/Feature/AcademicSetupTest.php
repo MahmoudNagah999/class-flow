@@ -6,20 +6,73 @@ use App\Models\Subject;
 use App\Models\User;
 use App\Tenancy\TenantContext;
 use Database\Seeders\AcademicStructureSeeder;
+use Database\Seeders\SubjectSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-it('manages subject names uniquely within one tenant', function (): void {
+it('shares subjects globally across tenants', function (): void {
     $user = User::factory()->create();
-    app(TenantContext::class)->setCurrent($user->tenant);
+    $otherUser = User::factory()->create();
+    $context = app(TenantContext::class);
+    $context->setCurrent($user->tenant);
 
-    Subject::query()->create(['name' => 'Mathematics']);
+    $subject = Subject::query()->create([
+        'name_ar' => 'الرياضيات',
+        'name_en' => 'Mathematics',
+    ]);
+
+    expect(Subject::query()->count())->toBe(1);
+
+    $context->setCurrent($otherUser->tenant);
 
     expect(Subject::query()->count())->toBe(1)
-        ->and(fn () => Subject::query()->create(['name' => 'Mathematics']))
-        ->toThrow(QueryException::class);
+        ->and($subject->update(['name_en' => 'Math']))->toBeTrue();
+});
+
+it('prevents duplicate global subjects', function (): void {
+    Subject::query()->create([
+        'name_ar' => 'الرياضيات',
+        'name_en' => 'Mathematics',
+    ]);
+
+    expect(fn () => Subject::query()->create([
+        'name_ar' => 'الرياضيات',
+        'name_en' => 'Mathematics',
+    ]))->toThrow(QueryException::class);
+});
+
+it('seeds the global subjects idempotently', function (): void {
+    Subject::query()->create([
+        'name_ar' => 'الرياضيات',
+        'name_en' => 'Math',
+    ]);
+
+    $this->seed(SubjectSeeder::class);
+    $this->seed(SubjectSeeder::class);
+
+    expect(Subject::query()->count())->toBe(15)
+        ->and(Subject::query()
+            ->orderBy('name_en')
+            ->pluck('name_ar', 'name_en')
+            ->all())->toBe([
+                'Arabic' => 'اللغة العربية',
+                'Biology' => 'الأحياء',
+                'Chemistry' => 'الكيمياء',
+                'Computer Science' => 'الحاسب الآلي',
+                'English' => 'اللغة الإنجليزية',
+                'French' => 'اللغة الفرنسية',
+                'Geography' => 'الجغرافيا',
+                'German' => 'اللغة الألمانية',
+                'History' => 'التاريخ',
+                'Mathematics' => 'الرياضيات',
+                'Philosophy and Logic' => 'الفلسفة والمنطق',
+                'Physics' => 'الفيزياء',
+                'Psychology and Sociology' => 'علم النفس والاجتماع',
+                'Science' => 'العلوم',
+                'Social Studies' => 'الدراسات الاجتماعية',
+            ]);
 });
 
 it('shares academic levels and grades globally across tenants', function (): void {

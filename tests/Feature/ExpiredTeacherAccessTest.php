@@ -16,7 +16,6 @@ use App\Models\Plan;
 use App\Models\Schedule;
 use App\Models\Session;
 use App\Models\Student;
-use App\Models\Subject;
 use App\Models\TeachingGroup;
 use App\Models\User;
 use App\Tenancy\TenantContext;
@@ -152,7 +151,6 @@ it('blocks every resource page and download while the workspace is blocked', fun
         'schedules' => Schedule::factory()->create(['teaching_group_id' => $teachingGroup->getKey()]),
         'sessions' => $session,
         'students' => Student::factory()->create(),
-        'subjects' => Subject::factory()->create(),
         'teaching-groups' => $teachingGroup,
     ];
 

@@ -16,12 +16,12 @@ it('forbids teachers from accessing the platform panel', function (): void {
         ->assertForbidden();
 });
 
-it('restricts academic level and grade management to platform admins', function (): void {
+it('restricts academic level, grade and subject management to platform admins', function (): void {
     /** @var TestCase $this */
     $teacher = User::factory()->create();
     $platformAdmin = User::factory()->platformAdmin()->create();
 
-    foreach (['academic-levels', 'grades'] as $resource) {
+    foreach (['academic-levels', 'grades', 'subjects'] as $resource) {
         $this->actingAs($teacher)
             ->get("/app/{$resource}")
             ->assertNotFound();

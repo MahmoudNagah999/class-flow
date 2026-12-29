@@ -40,15 +40,6 @@ class TeachingGroup extends Model
             if ($tenant === null) {
                 throw new AuthorizationException(__('app.messages.errors.current_tenant_save_teaching_group'));
             }
-
-            if ($group->subject_id !== null) {
-                $subject = Subject::query()->find($group->subject_id);
-
-                if ($subject === null || (string) $subject->tenant_id !== (string) $tenant->getKey()) {
-                    throw new AuthorizationException(__('app.messages.errors.subject_tenant'));
-                }
-            }
-
         });
     }
 

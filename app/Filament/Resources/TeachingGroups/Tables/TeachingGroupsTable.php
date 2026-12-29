@@ -21,7 +21,7 @@ class TeachingGroupsTable
                     ->label(__('app.fields.name'))
                     ->searchable()
                     ->sortable(),
-                TextColumn::make('subject.name')
+                TextColumn::make(app()->getLocale() === 'ar' ? 'subject.name_ar' : 'subject.name_en')
                     ->label(__('app.fields.subject'))
                     ->searchable()
                     ->toggleable(),

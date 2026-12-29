@@ -2,6 +2,7 @@
 
 use App\Actions\CancelEnrollment;
 use App\Enums\AttendanceStatus;
+use App\Filament\Resources\Students\Pages\CreateStudent;
 use App\Filament\Resources\Students\Pages\ViewStudent;
 use App\Filament\Resources\Students\RelationManagers\AttendancesRelationManager;
 use App\Models\Attendance;
@@ -22,37 +23,49 @@ it('shows all student personal details on the profile view page', function (): v
     app(TenantContext::class)->setCurrent($user->tenant);
 
     $student = Student::factory()->create([
-        'student_code' => 'STU-2401',
         'name' => 'Maya Hassan',
         'email' => 'maya@example.test',
         'phone' => '01012345678',
-        'date_of_birth' => '2008-04-15',
-        'gender' => 'female',
-        'address' => '12 Garden Street',
         'parent_name' => 'Hassan Ali',
         'parent_relationship' => 'Father',
         'parent_phone' => '01087654321',
         'parent_email' => 'hassan@example.test',
-        'notes' => 'Needs printed materials',
     ]);
 
     Livewire::test(ViewStudent::class, ['record' => $student->getRouteKey()])
-        ->assertSet('data.student_code', 'STU-2401')
         ->assertSet('data.name', 'Maya Hassan')
         ->assertSet('data.email', 'maya@example.test')
         ->assertSet('data.phone', '01012345678')
-        ->assertSet('data.date_of_birth', '2008-04-15 00:00:00')
-        ->assertSet('data.gender', 'female')
         ->assertSet('data.status', 'active')
-        ->assertSet('data.address', '12 Garden Street')
         ->assertSet('data.parent_name', 'Hassan Ali')
         ->assertSet('data.parent_relationship', 'Father')
         ->assertSet('data.parent_phone', '01087654321')
         ->assertSet('data.parent_email', 'hassan@example.test')
-        ->assertSet('data.notes', 'Needs printed materials')
         ->assertSeeText('Student information')
-        ->assertSeeText('Contact information')
-        ->assertSeeText('Parent or guardian');
+        ->assertSeeText('Parent or guardian')
+        ->assertDontSeeText('Contact information');
+});
+
+it('only exposes the simplified student fields on the student form', function (): void {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+    app(TenantContext::class)->setCurrent($user->tenant);
+
+    Livewire::test(CreateStudent::class)
+        ->assertFormFieldExists('name')
+        ->assertFormFieldExists('status')
+        ->assertFormFieldExists('email')
+        ->assertFormFieldExists('phone')
+        ->assertFormFieldExists('parent_name')
+        ->assertFormFieldExists('parent_relationship')
+        ->assertFormFieldExists('parent_phone')
+        ->assertFormFieldExists('parent_email')
+        ->assertFormFieldDoesNotExist('id')
+        ->assertFormFieldDoesNotExist('student_code')
+        ->assertFormFieldDoesNotExist('date_of_birth')
+        ->assertFormFieldDoesNotExist('gender')
+        ->assertFormFieldDoesNotExist('address')
+        ->assertFormFieldDoesNotExist('notes');
 });
 
 it('lists only the selected student attendance newest session first and filters it', function (): void {

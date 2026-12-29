@@ -92,14 +92,14 @@ it('renders the main list and create pages in Arabic', function (): void {
         ->get(route('filament.app.resources.students.index'))
         ->assertOk()
         ->assertSeeText(__('app.models.student.plural', [], 'ar'))
-        ->assertSeeText(__('app.fields.student_code', [], 'ar'))
+        ->assertSeeText(__('app.fields.id', [], 'ar'))
         ->assertSeeText(__('app.fields.status', [], 'ar'));
 
     $this->withSession(['locale' => 'ar'])
         ->get(route('filament.app.resources.students.create'))
         ->assertOk()
         ->assertSeeText(__('app.sections.student_information', [], 'ar'))
-        ->assertSeeText(__('app.fields.student_code', [], 'ar'))
+        ->assertSeeText(__('app.fields.email', [], 'ar'))
         ->assertSeeText(__('app.fields.parent_name', [], 'ar'));
 });
 

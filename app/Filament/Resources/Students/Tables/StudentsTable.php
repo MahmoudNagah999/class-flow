@@ -20,8 +20,8 @@ class StudentsTable
     {
         return $table
             ->columns([
-                TextColumn::make('student_code')
-                    ->label(__('app.fields.student_code'))
+                TextColumn::make('id')
+                    ->label(__('app.fields.id'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('name')

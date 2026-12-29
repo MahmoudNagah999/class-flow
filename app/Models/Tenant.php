@@ -41,14 +41,6 @@ class Tenant extends Model
     }
 
     /**
-     * @return HasMany<Subject, $this>
-     */
-    public function subjects(): HasMany
-    {
-        return $this->hasMany(Subject::class);
-    }
-
-    /**
      * @return HasOne<Subscription, $this>
      */
     public function subscription(): HasOne

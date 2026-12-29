@@ -6,6 +6,7 @@ use App\Enums\EnrollmentStatus;
 use App\Enums\StudentStatus;
 use App\Models\Enrollment;
 use App\Models\Student;
+use App\Models\Subject;
 use App\Models\TeachingGroup;
 use App\Models\User;
 use App\Tenancy\TenantContext;
@@ -144,6 +145,22 @@ it('rejects cross tenant teaching group and enrollment relationships', function 
             'default_billing_type' => 'monthly',
             'default_price' => 100,
         ]))->not->toThrow(AuthorizationException::class);
+});
+
+it('lets teaching groups in any tenant reference a global subject', function (): void {
+    $user = User::factory()->create();
+    $otherUser = User::factory()->create();
+    $subject = Subject::factory()->create();
+    $context = app(TenantContext::class);
+
+    $context->setCurrent($user->tenant);
+    $firstGroup = TeachingGroup::factory()->create(['subject_id' => $subject->getKey()]);
+
+    $context->setCurrent($otherUser->tenant);
+    $secondGroup = TeachingGroup::factory()->create(['subject_id' => $subject->getKey()]);
+
+    expect($firstGroup->subject_id)->toBe($subject->getKey())
+        ->and($secondGroup->subject_id)->toBe($subject->getKey());
 });
 
 it('rejects a negative agreed price inside the enrollment action', function (): void {

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Filament\Resources\Subjects\Tables;
+namespace App\Filament\Platform\Resources\Subjects\Tables;
 
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -15,7 +15,7 @@ class SubjectsTable
     {
         return $table
             ->columns([
-                TextColumn::make('name')
+                TextColumn::make(app()->getLocale() === 'ar' ? 'name_ar' : 'name_en')
                     ->label(__('app.fields.subject'))
                     ->searchable()
                     ->sortable(),
