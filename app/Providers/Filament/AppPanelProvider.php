@@ -49,6 +49,10 @@ class AppPanelProvider extends PanelProvider
                 PanelsRenderHook::TOPBAR_END,
                 fn (): string => view('filament.locale-switcher')->render(),
             )
+            ->renderHook(
+                PanelsRenderHook::HEAD_END,
+                fn (): string => '<style>html:not(.dark) .fi-body { background-color: #F3F8F7; }</style>',
+            )
             ->middleware([
                 DisableBladeIconComponents::class,
                 EncryptCookies::class,
@@ -65,6 +69,10 @@ class AppPanelProvider extends PanelProvider
                 Authenticate::class,
                 ResolveTenantContext::class,
                 EnsureSubscriptionIsActive::class,
-            ], isPersistent: true);
+            ], isPersistent: true)
+            ->brandLogo(asset('images/classflow-logo/svg/logo-light.svg'))
+            ->darkModeBrandLogo(asset('images/classflow-logo/svg/logo-dark.svg'))
+            ->brandLogoHeight('2.25rem')
+            ->favicon(asset('images/classflow-logo/favicon/favicon.svg'));
     }
 }
