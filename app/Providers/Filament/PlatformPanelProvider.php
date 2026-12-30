@@ -2,6 +2,8 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\Auth\Login;
+use App\Filament\Pages\Auth\RequestPasswordReset;
 use App\Http\Middleware\SetLocale;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -11,6 +13,7 @@ use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -25,10 +28,24 @@ class PlatformPanelProvider extends PanelProvider
         return $panel
             ->id('platform')
             ->path('platform')
-            ->login()
+            ->login(Login::class)
+            ->passwordReset(RequestPasswordReset::class)
             ->colors([
-                'primary' => Color::Amber,
+                'primary' => Color::hex('#0F766E'),
+                'gray' => Color::Slate,
             ])
+            ->brandLogo(asset('images/classflow-logo/svg/logo-light.svg'))
+            ->darkModeBrandLogo(asset('images/classflow-logo/svg/logo-dark.svg'))
+            ->brandLogoHeight('2.25rem')
+            ->favicon(asset('images/classflow-logo/favicon/favicon.svg'))
+            ->renderHook(
+                PanelsRenderHook::TOPBAR_END,
+                fn (): string => view('filament.locale-switcher')->render(),
+            )
+            ->renderHook(
+                PanelsRenderHook::HEAD_END,
+                fn (): string => '<style>html:not(.dark) .fi-body { background-color: #F3F8F7; }</style>',
+            )
             ->discoverResources(in: app_path('Filament/Platform/Resources'), for: 'App\Filament\Platform\Resources')
             ->discoverPages(in: app_path('Filament/Platform/Pages'), for: 'App\Filament\Platform\Pages')
             ->pages([
