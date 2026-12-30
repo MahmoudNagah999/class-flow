@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(AcademicStructureSeeder::class);
         $this->call(SubjectSeeder::class);
+        $this->call(PlanSeeder::class);
 
         // User::factory(10)->create();
 
