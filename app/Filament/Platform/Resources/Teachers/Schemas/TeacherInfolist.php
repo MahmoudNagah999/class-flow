@@ -36,7 +36,7 @@ class TeacherInfolist
                             ->color(fn (User $record): string => $record->subscription()?->status()->color() ?? 'gray'),
                         TextEntry::make('plan')
                             ->label(__('platform.plan'))
-                            ->state(fn (User $record): string => $record->subscription()?->plan->name ?? __('platform.trial')),
+                            ->state(fn (User $record): string => $record->subscription()?->plan->display_name ?? __('platform.trial')),
                         TextEntry::make('starts_at')
                             ->label(__('platform.starts_at'))
                             ->state(fn (User $record): ?string => $record->subscription()?->starts_at->toDateTimeString()),

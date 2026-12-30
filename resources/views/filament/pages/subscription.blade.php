@@ -6,7 +6,7 @@
     @if ($latest?->status === \App\Enums\SubscriptionRequestStatus::Pending)
         <x-filament::callout
             color="warning"
-            :heading="__('billing.pending_heading', ['plan' => $latest->plan->name])"
+            :heading="__('billing.pending_heading', ['plan' => $latest->plan->display_name])"
             :description="__('billing.pending_description')"
         />
     @elseif ($latest?->status === \App\Enums\SubscriptionRequestStatus::Rejected)
@@ -21,9 +21,19 @@
         @forelse ($plans as $plan)
             <x-filament::section wire:key="plan-{{ $plan->getKey() }}">
                 <div style="display: flex; flex-direction: column; align-items: center; gap: 0.75rem; text-align: center;">
-                    <h3 style="font-size: 1.125rem; font-weight: 700;">{{ $plan->name }}</h3>
-                    <p style="font-size: 1.75rem; font-weight: 800;">{{ \App\Support\Currency::format($plan->price) }}</p>
+                    <h3 style="font-size: 1.125rem; font-weight: 700;">{{ $plan->display_name }}</h3>
+                    <p style="font-size: 1.75rem; font-weight: 800;">{{ \App\Support\Currency::format($plan->price, decimals: 0) }}</p>
                     <p>{{ __('billing.days', ['count' => $plan->duration_days]) }}</p>
+
+                    @if (filled($plan->display_description))
+                        <p style="opacity: 0.8; white-space: pre-line;">{{ $plan->display_description }}</p>
+                    @endif
+
+                    <ul style="display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.875rem;">
+                        @foreach (__('billing.features') as $feature)
+                            <li>✓ {{ $feature }}</li>
+                        @endforeach
+                    </ul>
 
                     @if ($canSubscribe)
                         {{ ($this->subscribeAction)(['plan' => $plan->getKey()]) }}

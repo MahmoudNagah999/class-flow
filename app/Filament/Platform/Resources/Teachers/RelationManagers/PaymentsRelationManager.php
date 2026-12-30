@@ -54,7 +54,7 @@ class PaymentsRelationManager extends RelationManager
                     ->label(__('platform.paid_at'))
                     ->dateTime()
                     ->sortable(),
-                TextColumn::make('plan.name')
+                TextColumn::make('plan.display_name')
                     ->label(__('platform.plan')),
                 TextColumn::make('amount')
                     ->label(__('platform.amount'))

@@ -30,6 +30,11 @@ return [
     'reason' => 'Rejection reason',
     'approved' => 'Request approved',
     'rejected' => 'Request rejected',
+    'features' => [
+        'Students and groups',
+        'Sessions and attendance',
+        'Fees and payments',
+    ],
     'status' => [
         'pending' => 'Under review',
         'approved' => 'Approved',

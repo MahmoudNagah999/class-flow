@@ -26,7 +26,7 @@ class DeactivatePlanAction
 
                 Notification::make()
                     ->title(__('platform.plan_deactivated'))
-                    ->body(__('platform.deactivated_body', ['name' => $record->name]))
+                    ->body(__('platform.deactivated_body', ['name' => $record->display_name]))
                     ->success()
                     ->send();
             });

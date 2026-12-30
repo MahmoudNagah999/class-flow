@@ -63,10 +63,10 @@ class SubscriptionRequestResource extends Resource
             ->modifyQueryUsing(fn ($query) => $query->with(['plan', 'subscription.tenant']))
             ->columns([
                 TextColumn::make('subscription.tenant.name')->label(__('billing.workspace')),
-                TextColumn::make('plan.name')->label(__('billing.plan')),
+                TextColumn::make('plan.display_name')->label(__('billing.plan')),
                 TextColumn::make('amount')
                     ->label(__('billing.amount'))
-                    ->formatStateUsing(fn (mixed $state): ?string => Currency::format($state)),
+                    ->formatStateUsing(fn (mixed $state): ?string => Currency::format($state, decimals: 0)),
                 TextColumn::make('method')
                     ->label(__('billing.method'))
                     ->formatStateUsing(fn (PaymentMethod $state): string => $state->label()),

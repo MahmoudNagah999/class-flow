@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'name_ar' => 'Arabic name',
+    'name_en' => 'English name',
+    'description_en' => 'English description',
+    'description' => 'Arabic description',
     'name' => 'Name',
     'email' => 'Email',
     'workspace' => 'Workspace',

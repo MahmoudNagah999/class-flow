@@ -33,7 +33,7 @@ class ExpiringSubscriptions extends TableWidget
                 TextColumn::make('tenant.name')
                     ->label('Teacher workspace')
                     ->searchable(),
-                TextColumn::make('plan.name')
+                TextColumn::make('plan.display_name')
                     ->label('Plan')
                     ->placeholder('Trial'),
                 TextColumn::make('ends_at')

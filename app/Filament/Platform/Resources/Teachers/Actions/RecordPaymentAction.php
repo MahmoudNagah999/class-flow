@@ -50,9 +50,9 @@ class RecordPaymentAction
             ->get()
             ->mapWithKeys(fn (Plan $plan): array => [
                 $plan->getKey() => __('platform.plan_option', [
-                    'name' => $plan->name,
+                    'name' => $plan->display_name,
                     'days' => $plan->duration_days,
-                    'price' => Currency::format($plan->price),
+                    'price' => Currency::format($plan->price, decimals: 0),
                 ]),
             ])
             ->all();
