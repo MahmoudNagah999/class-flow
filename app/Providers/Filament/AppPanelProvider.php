@@ -22,6 +22,7 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use App\Filament\Pages\Auth\RequestPasswordReset;
 
 class AppPanelProvider extends PanelProvider
 {
@@ -33,7 +34,7 @@ class AppPanelProvider extends PanelProvider
             ->path('app')
             ->login(Login::class)
             ->registration(Register::class)
-            ->passwordReset()
+            ->passwordReset(RequestPasswordReset::class)
             ->colors([
                 'primary' => Color::hex('#0F766E'),
                 'gray' => Color::Slate,
