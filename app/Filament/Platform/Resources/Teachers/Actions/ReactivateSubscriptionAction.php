@@ -13,12 +13,12 @@ class ReactivateSubscriptionAction
     public static function make(): Action
     {
         return Action::make('reactivateSubscription')
-            ->label('Reactivate')
+            ->label(__('platform.reactivate'))
             ->icon(Heroicon::OutlinedPlayCircle)
             ->color('success')
-            ->modalHeading('Reactivate subscription')
-            ->modalDescription('The suspension is lifted and the workspace becomes available again.')
-            ->modalSubmitActionLabel('Reactivate')
+            ->modalHeading(__('platform.reactivate_subscription'))
+            ->modalDescription(__('platform.reactivate_description'))
+            ->modalSubmitActionLabel(__('platform.reactivate'))
             ->requiresConfirmation()
             ->visible(function (User $record): bool {
                 $subscription = $record->subscription();
@@ -35,8 +35,8 @@ class ReactivateSubscriptionAction
                 app(ReactivateSubscription::class)->handle($subscription);
 
                 Notification::make()
-                    ->title('Subscription reactivated')
-                    ->body('The suspension has been lifted.')
+                    ->title(__('platform.subscription_reactivated'))
+                    ->body(__('platform.suspension_lifted'))
                     ->success()
                     ->send();
             });

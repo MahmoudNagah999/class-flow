@@ -14,25 +14,25 @@ class PlanForm
         return $schema
             ->components([
                 TextInput::make('name')
-                    ->label('Name')
+                    ->label(__('platform.name'))
                     ->required()
                     ->maxLength(255),
                 TextInput::make('price')
-                    ->label('Price')
+                    ->label(__('platform.price'))
                     ->numeric()
                     ->required()
                     ->minValue(0)
                     ->prefix(fn (): string => Currency::symbol()),
                 TextInput::make('duration_days')
-                    ->label('Duration (days)')
+                    ->label(__('platform.duration_days'))
                     ->numeric()
                     ->integer()
                     ->required()
                     ->minValue(1)
                     ->maxValue(3650),
                 Toggle::make('is_active')
-                    ->label('Active')
-                    ->helperText('Inactive plans cannot be selected when recording a payment.')
+                    ->label(__('platform.active'))
+                    ->helperText(__('platform.inactive_helper'))
                     ->default(true),
             ])
             ->columns(2);

@@ -13,12 +13,12 @@ class SuspendSubscriptionAction
     public static function make(): Action
     {
         return Action::make('suspendSubscription')
-            ->label('Suspend')
+            ->label(__('platform.suspend'))
             ->icon(Heroicon::OutlinedPauseCircle)
             ->color('danger')
-            ->modalHeading('Suspend subscription')
-            ->modalDescription('The teacher keeps their data but cannot use the workspace until the subscription is reactivated.')
-            ->modalSubmitActionLabel('Suspend')
+            ->modalHeading(__('platform.suspend_subscription'))
+            ->modalDescription(__('platform.suspend_description'))
+            ->modalSubmitActionLabel(__('platform.suspend'))
             ->requiresConfirmation()
             ->visible(function (User $record): bool {
                 $subscription = $record->subscription();
@@ -35,8 +35,8 @@ class SuspendSubscriptionAction
                 app(SuspendSubscription::class)->handle($subscription);
 
                 Notification::make()
-                    ->title('Subscription suspended')
-                    ->body('The workspace is suspended until the subscription is reactivated.')
+                    ->title(__('platform.subscription_suspended'))
+                    ->body(__('platform.suspended_body'))
                     ->success()
                     ->send();
             });

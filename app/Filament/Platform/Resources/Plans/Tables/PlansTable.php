@@ -16,23 +16,25 @@ class PlansTable
         return $table
             ->columns([
                 TextColumn::make('name')
+                    ->label(__('platform.name'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('price')
+                    ->label(__('platform.price'))
                     ->formatStateUsing(fn (mixed $state): ?string => Currency::format($state))
                     ->sortable(),
                 TextColumn::make('duration_days')
-                    ->label('Duration (days)')
+                    ->label(__('platform.duration_days'))
                     ->sortable(),
                 TextColumn::make('is_active')
-                    ->label('Active')
+                    ->label(__('platform.active'))
                     ->badge()
-                    ->formatStateUsing(fn (bool $state): string => $state ? 'Active' : 'Inactive')
+                    ->formatStateUsing(fn (bool $state): string => $state ? __('platform.active') : __('platform.inactive'))
                     ->color(fn (bool $state): string => $state ? 'success' : 'gray'),
             ])
             ->filters([
                 TernaryFilter::make('is_active')
-                    ->label('Active'),
+                    ->label(__('platform.active')),
             ])
             ->recordActions([
                 EditAction::make(),

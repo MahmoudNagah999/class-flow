@@ -49,7 +49,11 @@ class RecordPaymentAction
             ->orderBy('name')
             ->get()
             ->mapWithKeys(fn (Plan $plan): array => [
-                $plan->getKey() => "{$plan->name} ({$plan->duration_days} days, ".Currency::format($plan->price).')',
+                $plan->getKey() => __('platform.plan_option', [
+                    'name' => $plan->name,
+                    'days' => $plan->duration_days,
+                    'price' => Currency::format($plan->price),
+                ]),
             ])
             ->all();
     }
@@ -57,15 +61,15 @@ class RecordPaymentAction
     public static function make(): Action
     {
         return Action::make('recordPayment')
-            ->label('Record payment')
+            ->label(__('platform.record_payment'))
             ->icon(Heroicon::OutlinedBanknotes)
-            ->modalHeading('Record subscription payment')
-            ->modalSubmitActionLabel('Record payment')
+            ->modalHeading(__('platform.record_subscription_payment'))
+            ->modalSubmitActionLabel(__('platform.record_payment'))
             ->requiresConfirmation()
             ->visible(fn (User $record): bool => $record->subscription() !== null)
             ->schema([
                 Select::make('plan_id')
-                    ->label('Plan')
+                    ->label(__('platform.plan'))
                     ->options(fn (): array => self::activePlanOptions())
                     ->required()
                     ->live()
@@ -73,29 +77,29 @@ class RecordPaymentAction
                         $set('amount', Plan::query()->find($state)?->price);
                     }),
                 TextInput::make('amount')
-                    ->label('Amount')
+                    ->label(__('platform.amount'))
                     ->numeric()
                     ->required()
                     ->minValue(0.01)
                     ->prefix(fn (): string => Currency::symbol())
                     ->default(fn (User $record): ?string => $record->subscription()?->plan?->price),
                 Select::make('method')
-                    ->label('Payment method')
+                    ->label(__('platform.payment_method'))
                     ->options(PaymentMethod::platformOptions())
                     ->default(PaymentMethod::InstaPay->value)
                     ->required(),
                 TextInput::make('reference')
-                    ->label('Reference')
+                    ->label(__('platform.reference'))
                     ->maxLength(255),
                 FileUpload::make('receipt')
-                    ->label('Receipt')
+                    ->label(__('platform.receipt'))
                     ->disk(SubscriptionPayment::receiptDisk())
                     ->directory('receipts')
                     ->visibility('private')
                     ->acceptedFileTypes(self::RECEIPT_TYPES)
                     ->maxSize(self::RECEIPT_MAX_SIZE_KB),
                 DateTimePicker::make('paid_at')
-                    ->label('Paid at')
+                    ->label(__('platform.paid_at'))
                     ->seconds(false)
                     ->required()
                     ->default(fn (): string => now()->toDateTimeString()),
@@ -105,8 +109,8 @@ class RecordPaymentAction
 
                 if ($subscription === null) {
                     Notification::make()
-                        ->title('No subscription found')
-                        ->body('This teacher has no workspace subscription to renew.')
+                        ->title(__('platform.no_subscription_found'))
+                        ->body(__('platform.nothing_to_renew'))
                         ->danger()
                         ->send();
 
@@ -124,8 +128,8 @@ class RecordPaymentAction
                 );
 
                 Notification::make()
-                    ->title('Payment recorded')
-                    ->body('The subscription now ends at '.$payment->subscription?->ends_at?->toDateTimeString().'.')
+                    ->title(__('platform.payment_recorded'))
+                    ->body(__('platform.ends_now', ['date' => $payment->subscription?->ends_at?->toDateTimeString()]))
                     ->success()
                     ->send();
             });

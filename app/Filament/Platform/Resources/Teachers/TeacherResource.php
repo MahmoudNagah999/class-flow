@@ -30,11 +30,19 @@ class TeacherResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedAcademicCap;
 
+    protected static ?int $navigationSort = 10;
+
     protected static ?string $slug = 'teachers';
 
-    protected static ?string $modelLabel = 'Teacher';
+    public static function getModelLabel(): string
+    {
+        return __('platform.teacher');
+    }
 
-    protected static ?string $pluralModelLabel = 'Teachers';
+    public static function getPluralModelLabel(): string
+    {
+        return __('platform.teachers');
+    }
 
     public static function canCreate(): bool
     {

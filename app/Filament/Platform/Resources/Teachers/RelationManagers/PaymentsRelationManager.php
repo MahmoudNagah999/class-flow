@@ -17,7 +17,10 @@ class PaymentsRelationManager extends RelationManager
 {
     protected static string $relationship = 'subscriptionPayments';
 
-    protected static ?string $title = 'Payment history';
+    public static function getTitle(Model $ownerRecord, string $pageClass): string
+    {
+        return __('platform.payment_history');
+    }
 
     /**
      * Payments belong to the workspace subscription rather than directly to the
@@ -48,21 +51,24 @@ class PaymentsRelationManager extends RelationManager
         return $table
             ->columns([
                 TextColumn::make('paid_at')
-                    ->label('Paid at')
+                    ->label(__('platform.paid_at'))
                     ->dateTime()
                     ->sortable(),
                 TextColumn::make('plan.name')
-                    ->label('Plan'),
+                    ->label(__('platform.plan')),
                 TextColumn::make('amount')
+                    ->label(__('platform.amount'))
                     ->formatStateUsing(fn (mixed $state): ?string => Currency::format($state)),
                 TextColumn::make('method')
+                    ->label(__('platform.method'))
                     ->badge()
                     ->formatStateUsing(fn (PaymentMethod $state): string => $state->label()),
                 TextColumn::make('reference')
+                    ->label(__('platform.reference'))
                     ->placeholder('—'),
                 TextColumn::make('receipt_path')
-                    ->label('Receipt')
-                    ->formatStateUsing(fn (?string $state): string => $state === null ? 'No receipt' : 'Download')
+                    ->label(__('platform.receipt'))
+                    ->formatStateUsing(fn (?string $state): string => $state === null ? __('platform.no_receipt') : __('platform.download'))
                     ->url(fn (SubscriptionPayment $record): ?string => $record->receipt_path === null
                         ? null
                         : route('platform.receipts.download', $record)),

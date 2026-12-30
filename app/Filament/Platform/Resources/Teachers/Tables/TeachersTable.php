@@ -22,28 +22,30 @@ class TeachersTable
         return $table
             ->columns([
                 TextColumn::make('name')
+                    ->label(__('platform.name'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('email')
+                    ->label(__('platform.email'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('tenant.name')
-                    ->label('Workspace'),
+                    ->label(__('platform.workspace')),
                 TextColumn::make('subscription_status')
-                    ->label('Status')
+                    ->label(__('platform.status'))
                     ->badge()
-                    ->state(fn (User $record): string => $record->subscription()?->status()->label() ?? 'No subscription')
+                    ->state(fn (User $record): string => $record->subscription()?->status()->label() ?? __('platform.no_subscription'))
                     ->color(fn (User $record): string => $record->subscription()?->status()->color() ?? 'gray'),
                 TextColumn::make('ends_at')
-                    ->label('Ends at')
+                    ->label(__('platform.ends_at'))
                     ->state(fn (User $record): ?string => $record->subscription()?->ends_at?->toDateTimeString()),
                 TextColumn::make('students_count')
-                    ->label('Students')
+                    ->label(__('platform.students'))
                     ->state(fn (User $record): int => (int) $record->tenant?->getAttribute('students_count')),
             ])
             ->filters([
                 SelectFilter::make('subscription_status')
-                    ->label('Subscription status')
+                    ->label(__('platform.subscription_status'))
                     ->options([
                         SubscriptionStatus::Trial->value => SubscriptionStatus::Trial->label(),
                         SubscriptionStatus::Active->value => SubscriptionStatus::Active->label(),

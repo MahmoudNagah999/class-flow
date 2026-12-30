@@ -25,11 +25,19 @@ class PlanResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCreditCard;
 
+    protected static ?int $navigationSort = 20;
+
     protected static ?string $slug = 'plans';
 
-    protected static ?string $modelLabel = 'Plan';
+    public static function getModelLabel(): string
+    {
+        return __('platform.plan');
+    }
 
-    protected static ?string $pluralModelLabel = 'Plans';
+    public static function getPluralModelLabel(): string
+    {
+        return __('platform.plans');
+    }
 
     public static function canDelete(Model $record): bool
     {

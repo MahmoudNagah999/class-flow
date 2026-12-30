@@ -17,38 +17,38 @@ class TeacherInfolist
     {
         return $schema
             ->components([
-                Section::make('Teacher')
+                Section::make(__('platform.teacher'))
                     ->schema([
                         TextEntry::make('name')
-                            ->label('Name'),
+                            ->label(__('platform.name')),
                         TextEntry::make('email')
-                            ->label('Email'),
+                            ->label(__('platform.email')),
                         TextEntry::make('tenant.name')
-                            ->label('Workspace'),
+                            ->label(__('platform.workspace')),
                     ])
                     ->columns(3),
-                Section::make('Subscription')
+                Section::make(__('platform.subscription'))
                     ->schema([
                         TextEntry::make('subscription_status')
-                            ->label('Status')
+                            ->label(__('platform.status'))
                             ->badge()
-                            ->state(fn (User $record): string => $record->subscription()?->status()->label() ?? 'No subscription')
+                            ->state(fn (User $record): string => $record->subscription()?->status()->label() ?? __('platform.no_subscription'))
                             ->color(fn (User $record): string => $record->subscription()?->status()->color() ?? 'gray'),
                         TextEntry::make('plan')
-                            ->label('Plan')
-                            ->state(fn (User $record): string => $record->subscription()?->plan->name ?? 'Trial'),
+                            ->label(__('platform.plan'))
+                            ->state(fn (User $record): string => $record->subscription()?->plan->name ?? __('platform.trial')),
                         TextEntry::make('starts_at')
-                            ->label('Starts at')
+                            ->label(__('platform.starts_at'))
                             ->state(fn (User $record): ?string => $record->subscription()?->starts_at->toDateTimeString()),
                         TextEntry::make('ends_at')
-                            ->label('Ends at')
+                            ->label(__('platform.ends_at'))
                             ->state(fn (User $record): ?string => $record->subscription()?->ends_at?->toDateTimeString()),
                         TextEntry::make('suspended_at')
-                            ->label('Suspended at')
+                            ->label(__('platform.suspended_at'))
                             ->state(fn (User $record): ?string => $record->subscription()?->suspended_at?->toDateTimeString())
-                            ->placeholder('Not suspended'),
+                            ->placeholder(__('platform.not_suspended')),
                         TextEntry::make('students_count')
-                            ->label('Students')
+                            ->label(__('platform.students'))
                             ->state(fn (User $record): int => $record->tenant?->studentsCount() ?? 0),
                     ])
                     ->columns(3),

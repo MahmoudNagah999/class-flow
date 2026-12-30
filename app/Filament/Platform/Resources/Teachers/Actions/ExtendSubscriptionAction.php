@@ -14,15 +14,15 @@ class ExtendSubscriptionAction
     public static function make(): Action
     {
         return Action::make('extendSubscription')
-            ->label('Extend subscription')
+            ->label(__('platform.extend_subscription'))
             ->icon(Heroicon::OutlinedCalendarDays)
-            ->modalHeading('Extend subscription')
-            ->modalSubmitActionLabel('Extend')
+            ->modalHeading(__('platform.extend_subscription'))
+            ->modalSubmitActionLabel(__('platform.extend'))
             ->requiresConfirmation()
             ->visible(fn (User $record): bool => $record->subscription() !== null)
             ->schema([
                 TextInput::make('days')
-                    ->label('Days to add')
+                    ->label(__('platform.days_to_add'))
                     ->numeric()
                     ->integer()
                     ->minValue(1)
@@ -35,8 +35,8 @@ class ExtendSubscriptionAction
 
                 if ($subscription === null) {
                     Notification::make()
-                        ->title('No subscription found')
-                        ->body('This teacher has no workspace subscription to extend.')
+                        ->title(__('platform.no_subscription_found'))
+                        ->body(__('platform.nothing_to_extend'))
                         ->danger()
                         ->send();
 
@@ -49,8 +49,8 @@ class ExtendSubscriptionAction
                 );
 
                 Notification::make()
-                    ->title('Subscription extended')
-                    ->body('The subscription now ends at '.$subscription->ends_at->toDateTimeString().'.')
+                    ->title(__('platform.subscription_extended'))
+                    ->body(__('platform.ends_now', ['date' => $subscription->ends_at->toDateTimeString()]))
                     ->success()
                     ->send();
             });

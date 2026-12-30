@@ -12,10 +12,10 @@ enum SubscriptionStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Trial => 'Trial',
-            self::Active => 'Active',
-            self::Expired => 'Expired',
-            self::Suspended => 'Suspended',
+            self::Trial => __('platform.trial'),
+            self::Active => __('platform.active'),
+            self::Expired => __('platform.expired'),
+            self::Suspended => __('platform.suspended'),
         };
     }
 
