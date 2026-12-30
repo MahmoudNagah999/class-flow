@@ -18,6 +18,7 @@ class EnsureSubscriptionIsActive
      */
     private const ALLOWED_ROUTES = [
         'filament.app.pages.dashboard',
+        'filament.app.pages.subscription',
         'filament.app.auth.logout',
         'locale.switch',
     ];

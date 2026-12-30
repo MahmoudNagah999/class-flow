@@ -40,6 +40,7 @@ class Dashboard extends BaseDashboard
                     default => __('dashboard.subscription_missing'),
                 },
                 'description' => __('dashboard.subscription_renew_instruction'),
+                'url' => Subscription::getUrl(),
             ]);
         }
 
@@ -53,6 +54,7 @@ class Dashboard extends BaseDashboard
             'icon' => $isEndingSoon ? Heroicon::OutlinedExclamationTriangle : Heroicon::OutlinedClock,
             'heading' => __('dashboard.subscription_ends_at', ['date' => $endsAt->translatedFormat('j F Y')]),
             'description' => $isEndingSoon ? __('dashboard.subscription_expiring_soon') : null,
+            'url' => Subscription::getUrl(),
         ]);
     }
 }

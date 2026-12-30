@@ -20,7 +20,7 @@ return [
     'subscription_expired' => 'Your subscription has expired',
     'subscription_suspended' => 'Your account has been suspended',
     'subscription_missing' => 'Your workspace has no active subscription',
-    'subscription_renew_instruction' => 'Contact the platform owner to renew your subscription and restore access.',
+    'subscription_renew_instruction' => 'Choose a plan to renew your subscription and restore access.',
     'subscription_ends_at' => 'Your subscription ends on :date',
-    'subscription_expiring_soon' => 'Your subscription is about to expire. Contact the platform owner to renew it.',
+    'subscription_expiring_soon' => 'Your subscription is about to end. Choose a plan to renew it.',
 ];

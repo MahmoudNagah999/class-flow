@@ -20,7 +20,7 @@ return [
     'subscription_expired' => 'انتهى اشتراكك',
     'subscription_suspended' => 'تم إيقاف حسابك',
     'subscription_missing' => 'لا يوجد اشتراك نشط لمساحة العمل الخاصة بك',
-    'subscription_renew_instruction' => 'يرجى التواصل مع مالك المنصة لتجديد الاشتراك واستعادة الوصول.',
+    'subscription_renew_instruction' => 'اختر باقة لتجديد الاشتراك واستعادة الوصول.',
     'subscription_ends_at' => 'ينتهي اشتراكك في :date',
-    'subscription_expiring_soon' => 'اشتراكك على وشك الانتهاء. يرجى التواصل مع مالك المنصة لتجديده.',
+    'subscription_expiring_soon' => 'اشتراكك على وشك الانتهاء. اختر باقة لتجديده.',
 ];
