@@ -14,12 +14,12 @@ class RequestPasswordReset extends BaseRequestPasswordReset
 {
     protected static string $layout = 'filament.layouts.auth-split';
 
-    public function getHeading(): string | Htmlable | null
+    public function getHeading(): string|Htmlable|null
     {
         return null;
     }
 
-    public function getSubheading(): string | Htmlable | null
+    public function getSubheading(): string|Htmlable|null
     {
         return null;
     }
@@ -31,8 +31,8 @@ class RequestPasswordReset extends BaseRequestPasswordReset
             $this->getFormContentComponent(),
             Html::make(fn (): Htmlable => new HtmlString(
                 '<p style="text-align: center; font-size: 0.875rem;">'
-                . $this->loginAction->toHtml()
-                . '</p>'
+                .$this->loginAction->toHtml()
+                .'</p>'
             ))->visible(fn (): bool => filament()->hasLogin()),
             RenderHook::make(PanelsRenderHook::AUTH_PASSWORD_RESET_REQUEST_FORM_AFTER),
         ]);
