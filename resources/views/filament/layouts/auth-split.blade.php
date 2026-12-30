@@ -22,7 +22,7 @@
             display: grid;
             grid-template-columns: minmax(0, 1fr);
             min-height: 100dvh;
-            background-color: #ffffff;
+            background-color: #F3F8F7;
             color: #111827;
         }
 
@@ -38,7 +38,7 @@
             min-width: 0;
             padding-block: 1.5rem;
             padding-inline: 1.25rem;
-            background-color: #ffffff;
+            background-color: #F3F8F7;
         }
 
         @media (min-width: 64rem) {
@@ -59,6 +59,32 @@
             align-items: center;
             justify-content: center;
             width: 100%;
+        }
+
+        .cf-auth-card {
+            width: 100%;
+            max-width: 30rem;
+            padding: 2rem 1.5rem;
+            border-radius: 1rem;
+            background-color: #ffffff;
+            box-shadow: 0 10px 30px rgba(15, 118, 110, 0.08), 0 1px 3px rgba(15, 23, 42, 0.08);
+        }
+
+        @media (min-width: 40rem) {
+            .cf-auth-card {
+                padding: 2.5rem 2rem;
+            }
+        }
+
+        html.dark .cf-auth,
+        html.dark .cf-auth-form {
+            background-color: #020617;
+            color: #f1f5f9;
+        }
+
+        html.dark .cf-auth-card {
+            background-color: #0f172a;
+            box-shadow: none;
         }
 
         .cf-auth-form-inner .fi-simple-layout {
@@ -107,12 +133,10 @@
         }
 
         .cf-auth-brand {
-            margin: 0;
-            font-size: 0.875rem;
-            font-weight: 700;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            opacity: 0.85;
+            display: block;
+            width: auto;
+            height: 2.75rem;
+            margin-block: 0 1.5rem;
         }
 
         .cf-auth-intro-title {
@@ -207,13 +231,19 @@
             </div>
 
             <div class="cf-auth-form-inner">
-                {{ $slot }}
+                <div class="cf-auth-card">
+                    {{ $slot }}
+                </div>
             </div>
         </div>
 
         <aside class="cf-auth-intro">
             <div class="cf-auth-intro-inner">
-                <p class="cf-auth-brand">{{ __('auth_intro.brand') }}</p>
+                <img
+                    class="cf-auth-brand"
+                    src="{{ asset('images/classflow-logo/svg/logo-dark.svg') }}"
+                    alt="{{ __('auth_intro.brand') }}"
+                >
                 <h2 class="cf-auth-intro-title">{{ __('auth_intro.title') }}</h2>
                 <p class="cf-auth-intro-lead">{{ __('auth_intro.lead') }}</p>
 
